@@ -2,18 +2,7 @@
 // This is similar to creating a service class in Java - it encapsulates all API logic
 
 import axios from 'axios';
-
-export interface ApiResponse<T> {
-  success: boolean;
-  body?: T;
-  code: number;
-  messages?: string[];
-}
-
-export interface GroupInfo {
-  availableGroups: string[];
-  totalRecords: number;
-}
+import type { ApiResponse, GroupInfo } from '../types/api';
 
 // Base API class - similar to a Java service with dependency injection
 class ApiService {

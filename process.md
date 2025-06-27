@@ -553,6 +553,69 @@ try {
 
 The successful completion of Phase 2 demonstrates the effectiveness of systematic planning, clear communication of requirements, and adaptive problem-solving when integrating modern frontend technologies with established backend patterns.
 
+### Phase 2 Codebase Usability Improvements: Constants Extraction and Refinement
+
+**Challenge**: Following the Java backend's `AnalyticsConstants` pattern, extract meaningful constants to improve maintainability while avoiding over-application of constant extraction.
+
+**User Guidance**: *"Let's focus on improvements that simplify the usability of our codebase first"* and *"Is it possible that we've overapplied extraction of values to constants? What are best practices for this type of organization?"*
+
+**Implementation**:
+- **Initial Constants Extraction**: Created `/frontend/src/constants/theme.ts` with comprehensive constants including colors, sizes, messages, and transitions
+- **Over-Application Recognition**: User feedback identified over-granular extraction of obvious values like `'10px'` margins and `'14px'` font sizes
+- **Refinement Strategy**: Refactored to focus on semantic, business-meaningful constants while allowing component-specific values to remain inline
+
+**Final Constants Structure**:
+```typescript
+// Semantic constants with business meaning
+export const THEME = {
+  COLORS: {
+    PRIMARY_DARK: '#2c3e50',    // Brand identity colors
+    SUCCESS: '#28a745',         // Semantic state colors
+    ERROR: '#dc3545'            // Reused across components
+  }
+} as const;
+
+export const VALIDATION = {
+  MAX_FILE_SIZE: 100 * 1024 * 1024,  // Business constraints
+  ACCEPTED_FILE_TYPE: '.json'
+} as const;
+
+export const MESSAGES = {
+  FILE_REQUIRED: 'Please select a file',  // User-facing text
+  PROCESSING_ERROR: 'Failed to process file...'  // Translatable content
+} as const;
+```
+
+**Component Updates**:
+- **FileUpload.tsx**: Updated to use semantic constants (`THEME.COLORS.PRIMARY_DARK`) while reverting over-extracted values (`'40px'` instead of `SIZES.PADDING_LARGE`)
+- **App.tsx**: Already correctly importing only meaningful constants (`MESSAGES`)
+- **CSS Integration**: CSS custom properties maintained for consistency with theme constants
+
+**Testing Infrastructure Improvements**:
+- **Proper Dependency Management**: Installed missing testing dependencies (vitest, @testing-library/react, jsdom) instead of removing test files
+- **Test Configuration**: Set up proper vitest configuration with jest-dom matchers
+- **Build System**: Resolved TypeScript enum syntax issues by converting to const objects with proper typing
+
+**Key Learning**: Constants extraction should focus on semantic value rather than eliminating all magic numbers. Business-meaningful constants (brand colors, validation rules, user messages) provide maintainability benefits, while component-specific styling values can remain inline without harm.
+
+### Favicon and Brand Integration
+
+**Challenge**: Replace default development favicon with custom branding while maintaining visual hierarchy and readability.
+
+**Implementation**:
+- **Custom Favicon**: Integrated custom logo as favicon with proper HTML references
+- **Application Title**: Updated from development placeholder to descriptive application name
+- **Brand Color Integration**: Added new brand color to theme constants for potential accent use
+- **Accessibility Consideration**: Tested color contrast and reverted text colors that were too dark for readability
+
+**Technical Process**:
+- Updated `index.html` with custom favicon reference and proper application title
+- Extended theme constants with new brand colors while preserving existing readable palette
+- Applied and tested new colors, rolling back changes that impacted text readability
+- Maintained CSS custom properties for consistent theming across components
+
+**Key Learning**: Brand integration should enhance rather than compromise usability. Text readability takes precedence over brand color application, with new brand colors better suited for subtle accents than primary text elements.
+
 ### Phase 2 Modernization: React Hook Form Integration
 
 **Challenge**: Manual state management in the FileUpload component led to verbose validation logic and potential inconsistencies.
