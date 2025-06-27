@@ -1,9 +1,9 @@
 package com.analytics.discord.model;
 
+import com.analytics.discord.config.AnalyticsConstants;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -33,18 +33,24 @@ public class PredictionRecord {
     private Map<String, Double> probabilities = new HashMap<>();
     
     public void setPredictionFields(JsonNode jsonNode) {
-        ObjectMapper mapper = new ObjectMapper();
+        if (jsonNode == null) {
+            return;
+        }
         
         jsonNode.fields().forEachRemaining(entry -> {
             String key = entry.getKey();
             JsonNode value = entry.getValue();
             
-            if (StringUtils.startsWith(key, "predicted_")) {
-                this.predictionType = StringUtils.removeStart(key, "predicted_");
-                this.predictionValue = value.asText();
-            } else if (StringUtils.startsWith(key, "prob_")) {
-                String probKey = StringUtils.removeStart(key, "prob_");
-                this.probabilities.put(probKey, value.asDouble());
+            if (key != null && value != null) {
+                if (StringUtils.startsWith(key, AnalyticsConstants.PREDICTED_PREFIX)) {
+                    this.predictionType = StringUtils.removeStart(key, AnalyticsConstants.PREDICTED_PREFIX);
+                    this.predictionValue = value.asText();
+                } else if (StringUtils.startsWith(key, AnalyticsConstants.PROBABILITY_PREFIX)) {
+                    String probKey = StringUtils.removeStart(key, AnalyticsConstants.PROBABILITY_PREFIX);
+                    if (value.isNumber()) {
+                        this.probabilities.put(probKey, value.asDouble());
+                    }
+                }
             }
         });
     }
