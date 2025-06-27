@@ -56,17 +56,17 @@ public class CsvGenerationService {
             
             for (CsvOutputRecord record : csvRecords) {
                 List<String> row = new ArrayList<>();
-                row.add(record.getDayPt());
-                row.add(record.getPrediction());
-                row.add(String.valueOf(record.getPredictionConfidence()));
+                row.add(record.dayPt());
+                row.add(record.prediction());
+                row.add(String.valueOf(record.predictionConfidence()));
                 
                 for (String probField : sortedProbFields) {
-                    Double value = record.getProbabilities().get(probField);
+                    Double value = record.probabilities().get(probField);
                     row.add(StringUtils.defaultString(Objects.toString(value, null)));
                 }
                 
-                row.add(record.getModelVersion());
-                row.add(record.getUserId());
+                row.add(record.modelVersion());
+                row.add(record.userId());
                 
                 csvWriter.writeNext(row.toArray(new String[0]));
             }

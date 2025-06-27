@@ -266,10 +266,18 @@ The evolution through initial implementation, Lombok integration, Apache Commons
 - Implemented specific catch blocks for different error types
 - Maintained Spring Boot's exception handling infrastructure rather than creating custom exceptions
 
+#### Java Records Modernization
+- Converted `GroupInfo` and `CsvOutputRecord` to Java Records
+- Eliminated Lombok dependency for pure data holders
+- Leveraged built-in immutability, equals/hashCode/toString from Records
+- Updated accessor method calls from `getField()` to `field()` pattern
+- Maintained complex classes like `PredictionRecord` as regular classes due to mutability requirements
+
 #### Test Updates and Validation
 - Updated all tests to work with new `ApiResponseWrapper` format
 - Maintained backward compatibility for CSV download endpoints
 - Verified all 11 tests continue to pass with improvements
+- Ensured Record conversions work correctly with existing serialization
 
 ### Testing and Validation Strategy
 
@@ -279,12 +287,45 @@ The evolution through initial implementation, Lombok integration, Apache Commons
 
 ### Modernization Lessons Learned
 
-#### Problem-Focused Development
-The most valuable insight was the user's emphasis on **meaningful improvements over stylistic changes**. This shaped the approach to:
+#### Problem-Focused Development and Human Guidance
+The most valuable insight was the user's emphasis on **meaningful improvements over stylistic changes**. This shaped the approach through key guidance:
+
+**Critical User Prompt**: *"be sure not to add these modernizations just for the sake of making changes. Consider where updates like these would actually improve usability and readability, then continue."*
+
+This guidance fundamentally changed the development approach to:
 - Identify actual pain points rather than applying modern patterns arbitrarily
 - Prioritize changes that prevent runtime issues or improve maintainability
 - Use existing language and framework features before creating custom solutions
 - Focus on developer experience improvements that solve real problems
+
+**Key Human Prompts That Shaped Development**:
+
+**Foundational Strategic Direction**:
+- *"be sure not to add these modernizations just for the sake of making changes. Consider where updates like these would actually improve usability and readability, then continue."*
+
+**Technical Architecture Decisions**:
+- *"I'd like to make our return values more consistent. Let's create a class called APIResponseWrapper..."*
+- *"rather than returning null, let's have the validation return an Optional"*
+- *"would it make sense to use a Record rather than a class for any of our current classes?"*
+
+**Quality and Pragmatism Checks**:
+- *"Let's be mindful when we're adding the 'lessons' section. Some of these are useful, others appear to be added just to fill space"*
+- *"are there any existing exceptions accessible in our current project which would satisfy these use cases just as well without creating our own?"*
+
+**Performance and Efficiency Insights**:
+- *"I see that we're using a line iterator with .hasNext(). Is this one of those cases where the 'hasNext' pattern can be replaced by a more modern pattern?"*
+- *"I notice that in some cases we're checking if(key!= null && value != null). Is there value in using the apache commons isNoneNull method?"*
+
+**Implementation Refinements**:
+- *"We can use the same HTTPStatus constants when constructing the wrapper"*
+- *"Let's create common response creation methods in the controller"*
+- *"instead of 'success', let's make that convenience method 'ok', and default to a 200 code"*
+
+**Process and Quality Control**:
+- *"Let's update the process document with the last few updates and modernizations"*
+- *"Let's tackle these improvements, starting with cleaning up the field injection"*
+
+These prompts demonstrate the human role in providing **strategic oversight**, **architectural judgment**, **quality gates**, and **pragmatic guidance** that transforms AI capabilities into practical, maintainable solutions.
 
 #### Incremental Improvement Strategy
 - Make changes in logical phases to maintain stability
