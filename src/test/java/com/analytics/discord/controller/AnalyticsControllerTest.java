@@ -50,8 +50,10 @@ class AnalyticsControllerTest {
         
         mockMvc.perform(multipart("/api/groups").file(file))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.availableGroups[0]").value("gender"))
-                .andExpect(jsonPath("$.totalRecords").value(1));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.body.availableGroups[0]").value("gender"))
+                .andExpect(jsonPath("$.body.totalRecords").value(1));
     }
     
     @Test
@@ -60,7 +62,10 @@ class AnalyticsControllerTest {
                 "file", "test.json", "application/json", "".getBytes());
         
         mockMvc.perform(multipart("/api/groups").file(emptyFile))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.messages[0]").value("File is empty"));
     }
     
     @Test
@@ -95,14 +100,18 @@ class AnalyticsControllerTest {
         
         mockMvc.perform(multipart("/api/analyze/gender").file(file))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("No records found for prediction group: gender"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.messages[0]").value("No records found for prediction group: gender"));
     }
     
     @Test
     void testHealthEndpoint() throws Exception {
         mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
-                .andExpect(content().string("Discord Analytics API is running"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.body").value("Discord Analytics API is running"));
     }
     
     private PredictionRecord createMockRecord(String type) {

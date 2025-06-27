@@ -26,21 +26,20 @@ public class CsvGenerationService {
         
         log.info("Generating CSV for {} records", records.size());
         
+        // Single pass to collect both CSV records and probability fields
+        Set<String> allProbFields = new TreeSet<>(); // TreeSet keeps sorted order
         List<CsvOutputRecord> csvRecords = records.stream()
-                .map(this::convertToCsvRecord)
-                .collect(Collectors.toList());
+                .filter(Objects::nonNull)
+                .map(record -> {
+                    // Collect probability fields during the same pass
+                    if (record.getProbabilities() != null) {
+                        allProbFields.addAll(record.getProbabilities().keySet());
+                    }
+                    return convertToCsvRecord(record);
+                })
+                .toList();
         
-        Set<String> allProbFields = records.stream()
-                .filter(Objects::nonNull)
-                .map(PredictionRecord::getProbabilities)
-                .filter(Objects::nonNull)
-                .flatMap(probMap -> probMap.keySet().stream())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        
-        List<String> sortedProbFields = allProbFields.stream()
-                .sorted()
-                .collect(Collectors.toList());
+        List<String> sortedProbFields = new ArrayList<>(allProbFields);
         
         StringWriter stringWriter = new StringWriter();
         try (CSVWriter csvWriter = new CSVWriter(stringWriter)) {
@@ -74,7 +73,7 @@ public class CsvGenerationService {
             
         } catch (Exception e) {
             log.error("Failed to generate CSV for {} records: {}", records.size(), e.getMessage(), e);
-            throw new RuntimeException("Failed to generate CSV", e);
+            throw new IllegalStateException("Failed to generate CSV output", e);
         }
         
         log.info("Successfully generated CSV with {} rows", csvRecords.size());

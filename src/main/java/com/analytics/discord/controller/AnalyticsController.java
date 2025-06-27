@@ -1,15 +1,16 @@
 package com.analytics.discord.controller;
 
 import com.analytics.discord.config.AnalyticsConstants;
+import com.analytics.discord.model.ApiResponseWrapper;
 import com.analytics.discord.model.GroupInfo;
 import com.analytics.discord.model.PredictionRecord;
 import com.analytics.discord.service.CsvGenerationService;
 import com.analytics.discord.service.FileProcessingService;
 import com.analytics.discord.service.GroupDetectionService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -17,53 +18,51 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.Valid;
+
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class AnalyticsController {
     
-    @Autowired
-    private FileProcessingService fileProcessingService;
-    
-    @Autowired
-    private GroupDetectionService groupDetectionService;
-    
-    @Autowired
-    private CsvGenerationService csvGenerationService;
+    private final FileProcessingService fileProcessingService;
+    private final GroupDetectionService groupDetectionService;
+    private final CsvGenerationService csvGenerationService;
     
     @PostMapping("/groups")
-    public ResponseEntity<GroupInfo> detectGroups(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<ApiResponseWrapper<GroupInfo>> detectGroups(
+            @RequestParam("file") MultipartFile file) {
         try {
-            if (file.isEmpty()) {
-                log.warn("Empty file uploaded for group detection");
-                return ResponseEntity.badRequest().build();
-            }
+            validateFile(file);
             
             log.info("Processing file for group detection: {} (size: {} bytes)", file.getOriginalFilename(), file.getSize());
             
             List<PredictionRecord> records = fileProcessingService.parseFile(file);
             GroupInfo groupInfo = groupDetectionService.detectGroups(records);
             
-            return ResponseEntity.ok(groupInfo);
+            return ok(groupInfo);
             
+        } catch (IllegalArgumentException e) {
+            return clientError(e.getMessage());
         } catch (Exception e) {
             log.error(AnalyticsConstants.FILE_PROCESSING_ERROR_TEMPLATE, e.getMessage(), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            return serverError("Internal server error processing file");
         }
     }
     
     @PostMapping("/analyze/{group}")
-    public ResponseEntity<String> analyzePredictions(
-            @PathVariable String group,
+    public ResponseEntity<?> analyzePredictions(
+            @PathVariable @NotBlank @Pattern(regexp = "^[a-zA-Z_]+$", message = "Group must contain only letters and underscores") String group,
             @RequestParam("file") MultipartFile file) {
         
         try {
-            if (file.isEmpty()) {
-                log.warn("Empty file uploaded for analysis of group: {}", group);
-                return ResponseEntity.badRequest().body(AnalyticsConstants.EMPTY_FILE_ERROR);
-            }
+            validateFile(file);
             
             log.info("Processing file for group analysis: {} - {} (size: {} bytes)", group, file.getOriginalFilename(), file.getSize());
             
@@ -72,8 +71,7 @@ public class AnalyticsController {
             
             if (CollectionUtils.isEmpty(filteredRecords)) {
                 log.warn(AnalyticsConstants.NO_RECORDS_ERROR_TEMPLATE, group);
-                return ResponseEntity.badRequest()
-                        .body(String.format(AnalyticsConstants.NO_RECORDS_ERROR_TEMPLATE, group));
+                return clientError(String.format(AnalyticsConstants.NO_RECORDS_ERROR_TEMPLATE, group));
             }
             
             String csvContent = csvGenerationService.generateCsv(filteredRecords);
@@ -87,15 +85,50 @@ public class AnalyticsController {
                     .headers(headers)
                     .body(csvContent);
                     
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponseWrapper.error(HttpStatus.BAD_REQUEST.value(), e.getMessage()));
         } catch (Exception e) {
             log.error(AnalyticsConstants.FILE_PROCESSING_ERROR_TEMPLATE, e.getMessage(), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(String.format(AnalyticsConstants.FILE_PROCESSING_ERROR_TEMPLATE, e.getMessage()));
+            return serverError(String.format(AnalyticsConstants.FILE_PROCESSING_ERROR_TEMPLATE, e.getMessage()));
         }
     }
     
     @GetMapping("/health")
-    public ResponseEntity<String> health() {
-        return ResponseEntity.ok(AnalyticsConstants.HEALTH_RESPONSE);
+    public ResponseEntity<ApiResponseWrapper<String>> health() {
+        return ok(AnalyticsConstants.HEALTH_RESPONSE);
+    }
+    
+    // Response helper methods
+    private <T> ResponseEntity<ApiResponseWrapper<T>> ok(T body) {
+        return ResponseEntity.ok(ApiResponseWrapper.ok(body));
+    }
+    
+    private <T> ResponseEntity<ApiResponseWrapper<T>> clientError(String message) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponseWrapper.error(HttpStatus.BAD_REQUEST.value(), message));
+    }
+    
+    private <T> ResponseEntity<ApiResponseWrapper<T>> serverError(String message) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponseWrapper.error(HttpStatus.INTERNAL_SERVER_ERROR.value(), message));
+    }
+    
+    private void validateFile(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            log.warn("Empty or null file uploaded");
+            throw new IllegalArgumentException(AnalyticsConstants.EMPTY_FILE_ERROR);
+        }
+        
+        String filename = file.getOriginalFilename();
+        if (filename == null || !filename.toLowerCase().endsWith(".json")) {
+            log.warn("Invalid file type uploaded: {}", filename);
+            throw new IllegalArgumentException("File must be a JSON file");
+        }
+        
+        if (file.getSize() > 100 * 1024 * 1024) { // 100MB limit
+            log.warn("File too large: {} bytes", file.getSize());
+            throw new IllegalArgumentException("File size must be less than 100MB");
+        }
     }
 }
