@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FileUpload } from './components/FileUpload';
-import { apiService, GroupInfo, ApiResponse } from './services/api';
+import { apiService, type GroupInfo, type ApiResponse } from './services/api';
 import './App.css';
 
 // Application state enum - similar to enum in Java
