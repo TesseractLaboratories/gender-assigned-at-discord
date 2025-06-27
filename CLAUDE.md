@@ -77,6 +77,10 @@ Column order: `day_pt, prediction, prediction_confidence, [sorted prob_ columns]
 ## Key Implementation Notes
 
 - **Lombok Integration**: Uses Lombok annotations (@Data, @AllArgsConstructor, @NoArgsConstructor) to reduce boilerplate code in data models
+- **Apache Commons Integration**: Uses Commons Lang 3, Commons Collections 4, and Commons IO for improved utilities:
+  - `StringUtils` for null-safe string operations and prefix removal
+  - `CollectionUtils` for null-safe collection checking
+  - `IOUtils.LineIterator` for efficient file line processing
 - Processes JSON line-by-line for memory efficiency
 - Filters lines containing "predicted_" for performance
 - Handles parsing errors gracefully with console logging

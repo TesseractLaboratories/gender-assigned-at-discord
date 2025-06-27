@@ -3,6 +3,9 @@ package com.analytics.discord.service;
 import com.analytics.discord.model.CsvOutputRecord;
 import com.analytics.discord.model.PredictionRecord;
 import com.opencsv.CSVWriter;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.io.StringWriter;
@@ -13,8 +16,8 @@ import java.util.stream.Collectors;
 public class CsvGenerationService {
     
     public String generateCsv(List<PredictionRecord> records) {
-        if (records.isEmpty()) {
-            return "";
+        if (CollectionUtils.isEmpty(records)) {
+            return StringUtils.EMPTY;
         }
         
         List<CsvOutputRecord> csvRecords = records.stream()
@@ -50,7 +53,7 @@ public class CsvGenerationService {
                 
                 for (String probField : sortedProbFields) {
                     Double value = record.getProbabilities().get(probField);
-                    row.add(value != null ? String.valueOf(value) : "");
+                    row.add(value != null ? value.toString() : StringUtils.EMPTY);
                 }
                 
                 row.add(record.getModelVersion());

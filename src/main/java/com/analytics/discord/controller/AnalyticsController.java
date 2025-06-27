@@ -5,6 +5,8 @@ import com.analytics.discord.model.PredictionRecord;
 import com.analytics.discord.service.CsvGenerationService;
 import com.analytics.discord.service.FileProcessingService;
 import com.analytics.discord.service.GroupDetectionService;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -58,16 +60,17 @@ public class AnalyticsController {
             List<PredictionRecord> allRecords = fileProcessingService.parseFile(file);
             List<PredictionRecord> filteredRecords = fileProcessingService.filterByGroup(allRecords, group);
             
-            if (filteredRecords.isEmpty()) {
+            if (CollectionUtils.isEmpty(filteredRecords)) {
                 return ResponseEntity.badRequest()
-                        .body("No records found for prediction group: " + group);
+                        .body(StringUtils.join("No records found for prediction group: ", group));
             }
             
             String csvContent = csvGenerationService.generateCsv(filteredRecords);
             
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.TEXT_PLAIN);
-            headers.setContentDispositionFormData("attachment", group + "_predictions.csv");
+            String filename = StringUtils.join(group, "_predictions.csv");
+            headers.setContentDispositionFormData("attachment", filename);
             
             return ResponseEntity.ok()
                     .headers(headers)

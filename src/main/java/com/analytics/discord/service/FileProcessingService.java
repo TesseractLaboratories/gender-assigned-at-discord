@@ -3,12 +3,14 @@ package com.analytics.discord.service;
 import com.analytics.discord.model.PredictionRecord;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.io.LineIterator;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,11 +22,10 @@ public class FileProcessingService {
     public List<PredictionRecord> parseFile(MultipartFile file) throws IOException {
         List<PredictionRecord> records = new ArrayList<>();
         
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream()))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                line = line.trim();
-                if (!line.isEmpty() && line.contains("predicted_")) {
+        try (LineIterator it = IOUtils.lineIterator(file.getInputStream(), StandardCharsets.UTF_8)) {
+            while (it.hasNext()) {
+                String line = StringUtils.trimToEmpty(it.nextLine());
+                if (StringUtils.isNotBlank(line) && StringUtils.contains(line, "predicted_")) {
                     try {
                         JsonNode jsonNode = objectMapper.readTree(line);
                         PredictionRecord record = objectMapper.treeToValue(jsonNode, PredictionRecord.class);

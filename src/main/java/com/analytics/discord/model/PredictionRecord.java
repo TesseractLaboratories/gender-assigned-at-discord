@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -38,11 +39,11 @@ public class PredictionRecord {
             String key = entry.getKey();
             JsonNode value = entry.getValue();
             
-            if (key.startsWith("predicted_")) {
-                this.predictionType = key.substring("predicted_".length());
+            if (StringUtils.startsWith(key, "predicted_")) {
+                this.predictionType = StringUtils.removeStart(key, "predicted_");
                 this.predictionValue = value.asText();
-            } else if (key.startsWith("prob_")) {
-                String probKey = key.substring("prob_".length());
+            } else if (StringUtils.startsWith(key, "prob_")) {
+                String probKey = StringUtils.removeStart(key, "prob_");
                 this.probabilities.put(probKey, value.asDouble());
             }
         });
