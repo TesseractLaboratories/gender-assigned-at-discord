@@ -11,9 +11,9 @@ This is a Java Spring Boot microservice that provides analytics for Discord user
 ### Core Components
 
 - **Models** (`com.analytics.discord.model`):
-  - `PredictionRecord`: Parses JSON input with dynamic prediction fields
-  - `CsvOutputRecord`: Output model with clean field names and dynamic probability map
-  - `GroupInfo`: Response model for available prediction groups
+  - `PredictionRecord`: Parses JSON input with dynamic prediction fields (uses Lombok @Data)
+  - `CsvOutputRecord`: Output model with clean field names and dynamic probability map (uses Lombok @Data/@AllArgsConstructor)
+  - `GroupInfo`: Response model for available prediction groups (uses Lombok @Data/@AllArgsConstructor)
 
 - **Services** (`com.analytics.discord.service`):
   - `FileProcessingService`: JSON line parsing and filtering by prediction group
@@ -76,6 +76,7 @@ Column order: `day_pt, prediction, prediction_confidence, [sorted prob_ columns]
 
 ## Key Implementation Notes
 
+- **Lombok Integration**: Uses Lombok annotations (@Data, @AllArgsConstructor, @NoArgsConstructor) to reduce boilerplate code in data models
 - Processes JSON line-by-line for memory efficiency
 - Filters lines containing "predicted_" for performance
 - Handles parsing errors gracefully with console logging

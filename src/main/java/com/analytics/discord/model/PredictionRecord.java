@@ -4,10 +4,14 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.HashMap;
 import java.util.Map;
 
+@Data
+@NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PredictionRecord {
     
@@ -27,8 +31,6 @@ public class PredictionRecord {
     private String predictionValue;
     private Map<String, Double> probabilities = new HashMap<>();
     
-    public PredictionRecord() {}
-    
     public void setPredictionFields(JsonNode jsonNode) {
         ObjectMapper mapper = new ObjectMapper();
         
@@ -44,61 +46,5 @@ public class PredictionRecord {
                 this.probabilities.put(probKey, value.asDouble());
             }
         });
-    }
-    
-    public String getUserId() {
-        return userId;
-    }
-    
-    public void setUserId(String userId) {
-        this.userId = userId;
-    }
-    
-    public String getDayPt() {
-        return dayPt;
-    }
-    
-    public void setDayPt(String dayPt) {
-        this.dayPt = dayPt;
-    }
-    
-    public String getModelVersion() {
-        return modelVersion;
-    }
-    
-    public void setModelVersion(String modelVersion) {
-        this.modelVersion = modelVersion;
-    }
-    
-    public Double getProbability() {
-        return probability;
-    }
-    
-    public void setProbability(Double probability) {
-        this.probability = probability;
-    }
-    
-    public String getPredictionType() {
-        return predictionType;
-    }
-    
-    public void setPredictionType(String predictionType) {
-        this.predictionType = predictionType;
-    }
-    
-    public String getPredictionValue() {
-        return predictionValue;
-    }
-    
-    public void setPredictionValue(String predictionValue) {
-        this.predictionValue = predictionValue;
-    }
-    
-    public Map<String, Double> getProbabilities() {
-        return probabilities;
-    }
-    
-    public void setProbabilities(Map<String, Double> probabilities) {
-        this.probabilities = probabilities;
     }
 }
