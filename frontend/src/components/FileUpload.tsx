@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useForm } from 'react-hook-form';
 
 // Props interface - similar to constructor parameters in Java
 // This defines what data this component expects from its parent
@@ -9,6 +10,11 @@ interface FileUploadProps {
   disabled?: boolean;
 }
 
+// Form data interface - like a DTO in Java
+interface FileUploadForm {
+  file: FileList;
+}
+
 // React component - similar to a Java class that renders UI
 // The 'export' makes it available for import, like 'public' in Java
 export const FileUpload: React.FC<FileUploadProps> = ({
@@ -17,48 +23,79 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   maxSize = 100 * 1024 * 1024, // 100MB default
   disabled = false
 }) => {
-  // useState is React's way of managing component state
-  // Similar to private fields in Java, but with special update rules
-  const [dragActive, setDragActive] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [error, setError] = useState<string>('');
+  // React Hook Form - similar to Spring's @Valid with custom validators
+  // This replaces manual state management with declarative validation
+  const {
+    register,        // Connects input to form - like @FormParam in JAX-RS
+    handleSubmit,    // Form submission handler with automatic validation
+    formState: { errors }, // Validation errors - like BindingResult in Spring
+    watch,           // Observer pattern for real-time value watching
+    setValue,        // Programmatically set form values
+    clearErrors      // Clear validation errors
+  } = useForm<FileUploadForm>();
 
-  // useRef creates a reference to DOM element - like getting element by ID
+  // Watch the file input to get real-time updates - like an observer pattern
+  const watchedFile = watch('file');
+  const selectedFile = watchedFile?.[0] || null;
+
+  // Drag and drop state - still need manual state for UI feedback
+  const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Validation function - similar to a private method in Java
-  const validateFile = (file: File): string | null => {
-    if (file.size > maxSize) {
-      return `File size (${(file.size / 1024 / 1024).toFixed(1)}MB) exceeds maximum allowed size (${maxSize / 1024 / 1024}MB)`;
+  // Validation rules - similar to Bean Validation annotations in Java
+  const fileValidation = {
+    required: 'Please select a file',
+    validate: {
+      fileSize: (files: FileList) => {
+        const file = files?.[0];
+        if (!file) return true;
+        if (file.size > maxSize) {
+          return `File size (${(file.size / 1024 / 1024).toFixed(1)}MB) exceeds maximum allowed size (${maxSize / 1024 / 1024}MB)`;
+        }
+        return true;
+      },
+      fileType: (files: FileList) => {
+        const file = files?.[0];
+        if (!file) return true;
+        if (accept && !file.name.toLowerCase().endsWith(accept.replace('.', ''))) {
+          return `File must be a ${accept} file`;
+        }
+        return true;
+      }
     }
-    
-    if (accept && !file.name.toLowerCase().endsWith(accept.replace('.', ''))) {
-      return `File must be a ${accept} file`;
-    }
-    
-    return null;
   };
 
-  // Event handler - similar to ActionListener in Java Swing
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  // Form submission handler - called when validation passes
+  const onSubmit = (data: FileUploadForm) => {
+    const file = data.file[0];
     if (file) {
-      processFile(file);
+      onFileSelect(file); // Call parent component's callback
     }
   };
 
-  // Process selected file
-  const processFile = (file: File) => {
-    const validationError = validateFile(file);
-    if (validationError) {
-      setError(validationError);
-      setSelectedFile(null);
-      return;
+  // Watch for file changes and automatically call parent when valid file is selected
+  React.useEffect(() => {
+    if (selectedFile && !errors.file) {
+      onFileSelect(selectedFile);
     }
+  }, [selectedFile, errors.file, onFileSelect]);
 
-    setError('');
-    setSelectedFile(file);
-    onFileSelect(file); // Call parent component's callback
+  // Process file from drag/drop - triggers form validation
+  const processFile = (file: File) => {
+    // Create a FileList-like object for React Hook Form
+    const fileList = {
+      0: file,
+      length: 1,
+      item: (index: number) => index === 0 ? file : null,
+      [Symbol.iterator]: function* () { yield file; }
+    } as FileList;
+
+    setValue('file', fileList, { 
+      shouldValidate: true,  // Trigger validation immediately
+      shouldDirty: true      // Mark field as touched
+    });
+    
+    // Parent callback will be triggered automatically by useEffect
   };
 
   // Drag and drop handlers
@@ -98,13 +135,16 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   // JSX - similar to HTML but with JavaScript expressions
   // The return statement defines what this component renders
   return (
-    <div className="file-upload">
-      {/* Hidden file input */}
+    <form onSubmit={handleSubmit(onSubmit)} className="file-upload">
+      {/* Hidden file input with React Hook Form registration */}
       <input
-        ref={fileInputRef}
+        {...register('file', fileValidation)}
+        ref={(e) => {
+          register('file').ref(e);
+          fileInputRef.current = e;
+        }}
         type="file"
         accept={accept}
-        onChange={handleFileChange}
         style={{ display: 'none' }}
         disabled={disabled}
       />
@@ -118,12 +158,12 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         onDrop={handleDrop}
         onClick={handleClick}
         style={{
-          border: '2px dashed #ccc',
+          border: '2px dashed #7f8c8d',
           borderRadius: '8px',
           padding: '40px',
           textAlign: 'center',
           cursor: disabled ? 'not-allowed' : 'pointer',
-          backgroundColor: dragActive ? '#f0f8ff' : '#fafafa',
+          backgroundColor: dragActive ? '#34495e' : '#2c3e50',
           transition: 'all 0.3s ease'
         }}
       >
@@ -139,10 +179,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
             </div>
           ) : (
             <div>
-              <p style={{ fontSize: '18px', marginBottom: '10px' }}>
+              <p style={{ fontSize: '18px', marginBottom: '10px', color: '#ffffff', fontWeight: '500' }}>
                 📁 Drop your JSON file here or click to browse
               </p>
-              <p style={{ color: '#666', fontSize: '14px' }}>
+              <p style={{ color: '#bdc3c7', fontSize: '14px' }}>
                 Maximum file size: {maxSize / 1024 / 1024}MB
               </p>
             </div>
@@ -150,8 +190,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         </div>
       </div>
 
-      {/* Error message */}
-      {error && (
+      {/* Error message from React Hook Form */}
+      {errors.file && (
         <div style={{ 
           color: '#dc3545', 
           marginTop: '10px', 
@@ -160,9 +200,9 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           border: '1px solid #f5c6cb',
           borderRadius: '4px'
         }}>
-          {error}
+          {errors.file.message}
         </div>
       )}
-    </div>
+    </form>
   );
 };

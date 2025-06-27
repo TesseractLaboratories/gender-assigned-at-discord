@@ -552,3 +552,43 @@ try {
 - Knowledge transfer through detailed explanations and code comments
 
 The successful completion of Phase 2 demonstrates the effectiveness of systematic planning, clear communication of requirements, and adaptive problem-solving when integrating modern frontend technologies with established backend patterns.
+
+### Phase 2 Modernization: React Hook Form Integration
+
+**Challenge**: Manual state management in the FileUpload component led to verbose validation logic and potential inconsistencies.
+
+**Solution**: Integrated React Hook Form to provide declarative form handling similar to Spring's Bean Validation.
+
+**Implementation**:
+- **Declarative Validation**: Replaced manual `useState` and validation functions with React Hook Form's validation rules
+- **Automatic Error Handling**: Form errors managed automatically through `formState: { errors }`
+- **Type Safety**: Full TypeScript integration with form data interfaces
+- **Unified Flow**: Both click-to-select and drag-and-drop now use the same validation pipeline
+
+**Technical Improvements**:
+```typescript
+// Before: Manual state management (3 useState calls + manual validation)
+const [dragActive, setDragActive] = useState(false);
+const [selectedFile, setSelectedFile] = useState<File | null>(null);
+const [error, setError] = useState<string>('');
+
+// After: Declarative form handling
+const { register, formState: { errors }, watch } = useForm<FileUploadForm>();
+const fileValidation = {
+  required: 'Please select a file',
+  validate: { fileSize: ..., fileType: ... }
+};
+```
+
+**Integration Challenges and Solutions**:
+- **Validation Flow Issue**: Initial implementation showed success indicator but validation errors simultaneously
+- **Fix**: Added `useEffect` to watch for valid file selection and automatically trigger parent callback
+- **Result**: Seamless integration between React Hook Form validation and existing component workflow
+
+**UI/UX Improvements**:
+- **Color Accessibility**: Updated file upload area with dark background (`#2c3e50`) matching header theme
+- **Text Visibility**: Changed text to bright white (`#ffffff`) for contrast against dark background
+- **Consistent Theming**: Header text lightened slightly to `#34495e` for better readability
+- **Visual Feedback**: Drag-active state uses complementary color (`#34495e`)
+
+**Key Learning**: Integration of form libraries requires careful consideration of existing component APIs and user experience flows. The solution needed to maintain backward compatibility while providing modern validation capabilities.
