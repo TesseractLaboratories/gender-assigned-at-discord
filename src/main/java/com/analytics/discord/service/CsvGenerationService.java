@@ -63,7 +63,7 @@ public class CsvGenerationService {
                 
                 for (String probField : sortedProbFields) {
                     Double value = record.getProbabilities().get(probField);
-                    row.add(value != null ? value.toString() : StringUtils.EMPTY);
+                    row.add(StringUtils.defaultString(Objects.toString(value, null)));
                 }
                 
                 row.add(record.getModelVersion());

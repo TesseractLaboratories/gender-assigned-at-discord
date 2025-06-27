@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
@@ -41,7 +42,7 @@ public class PredictionRecord {
             String key = entry.getKey();
             JsonNode value = entry.getValue();
             
-            if (key != null && value != null) {
+            if (ObjectUtils.allNotNull(key, value)) {
                 if (StringUtils.startsWith(key, AnalyticsConstants.PREDICTED_PREFIX)) {
                     this.predictionType = StringUtils.removeStart(key, AnalyticsConstants.PREDICTED_PREFIX);
                     this.predictionValue = value.asText();
