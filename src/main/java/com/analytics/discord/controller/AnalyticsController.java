@@ -99,21 +99,6 @@ public class AnalyticsController {
         return ok(AnalyticsConstants.HEALTH_RESPONSE);
     }
     
-    // Response helper methods
-    private <T> ResponseEntity<ApiResponseWrapper<T>> ok(T body) {
-        return ResponseEntity.ok(ApiResponseWrapper.ok(body));
-    }
-    
-    private <T> ResponseEntity<ApiResponseWrapper<T>> clientError(String message) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponseWrapper.error(HttpStatus.BAD_REQUEST.value(), message));
-    }
-    
-    private <T> ResponseEntity<ApiResponseWrapper<T>> serverError(String message) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponseWrapper.error(HttpStatus.INTERNAL_SERVER_ERROR.value(), message));
-    }
-    
     private void validateFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             log.warn("Empty or null file uploaded");
@@ -130,5 +115,20 @@ public class AnalyticsController {
             log.warn("File too large: {} bytes", file.getSize());
             throw new IllegalArgumentException("File size must be less than 100MB");
         }
+    }
+    
+    // Response helper methods
+    private <T> ResponseEntity<ApiResponseWrapper<T>> ok(T body) {
+        return ResponseEntity.ok(ApiResponseWrapper.ok(body));
+    }
+    
+    private <T> ResponseEntity<ApiResponseWrapper<T>> clientError(String message) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponseWrapper.error(HttpStatus.BAD_REQUEST.value(), message));
+    }
+    
+    private <T> ResponseEntity<ApiResponseWrapper<T>> serverError(String message) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponseWrapper.error(HttpStatus.INTERNAL_SERVER_ERROR.value(), message));
     }
 }
