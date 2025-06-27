@@ -1,3 +1,10 @@
+/* Override Vite's default body flex layout */
+body {
+  display: block !important;
+  margin: 0;
+  padding: 0;
+}
+
 /* Base application styles */
 .App {
   max-width: 800px;
