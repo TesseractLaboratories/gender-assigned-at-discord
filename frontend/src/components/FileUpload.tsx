@@ -54,6 +54,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         accept={accept}
         style={{ display: 'none' }}
         disabled={disabled}
+        data-testid="file-input"
       />
       
       {/* Drag and drop area */}

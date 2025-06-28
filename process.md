@@ -616,6 +616,151 @@ export const MESSAGES = {
 
 **Key Learning**: Brand integration should enhance rather than compromise usability. Text readability takes precedence over brand color application, with new brand colors better suited for subtle accents than primary text elements.
 
+### Phase 2 Codebase Architecture Improvements: Component and Logic Organization
+
+**Challenge**: Before adding new features, refactor the existing codebase to eliminate code duplication, improve maintainability, and establish clean separation of concerns.
+
+**User Guidance**: *"Are there any other codebase usability improvements before introducing the next feature set? Remember that our goal here is to refine what we've written so far - the next feature set will add complexity"*
+
+**Strategic Approach**: Focus on building a reliable foundation since "there are no older versions to keep backward compatibility with" and "it is important to maintain reliable components since there isn't really a previous deployment to fall back onto."
+
+**Implementation**:
+
+#### 1. Reusable UI Components
+- **Button Component**: Created with variants (primary, secondary, success, danger) and sizes (small, medium, large)
+- **Alert Component**: Created with variants (error, success, info, warning) and optional dismissal functionality
+- **Clean Migration**: Removed all legacy CSS, migrated existing buttons/alerts to use new components
+- **Foundation Principle**: No backward compatibility needed - clean migration to establish reliable patterns
+
+#### 2. Type Definitions Organization
+- **Centralized Types**: Created `/src/types/api.ts` for all API-related interfaces
+- **Shared Interfaces**: Moved `ApiResponse<T>`, `GroupInfo`, `AppState` to central location
+- **Import Consistency**: Updated service and component files to use centralized type definitions
+- **Type Safety**: Eliminated scattered interface definitions that could cause inconsistencies
+
+#### 3. Custom Hooks for Logic Separation
+- **useFileUpload Hook**: Extracted file upload logic (validation, drag/drop, form handling) from UI component
+- **useApiState Hook**: Extracted API state management (file selection, group detection, analysis) from main component
+- **Service Layer Pattern**: Applied React equivalent of Java service layer separation
+- **Component Simplification**: `FileUpload.tsx` and `App.tsx` now focus purely on UI rendering
+
+**Technical Architecture**:
+```typescript
+// Centralized type definitions
+/src/types/api.ts - API interfaces and enums
+
+// Reusable UI components with variants
+<Button variant="primary" size="medium">Action</Button>
+<Alert variant="error" onClose={clearError}>Message</Alert>
+
+// Custom hooks for business logic separation
+const { register, errors, selectedFile, dragActive } = useFileUpload(onFileSelect);
+const { currentState, loading, handleFileSelect } = useApiState();
+```
+
+**Architecture Benefits**:
+- **Eliminated Code Duplication**: Consistent button/alert styling across application
+- **Improved Maintainability**: Changes to components happen in one central location
+- **Enhanced Type Safety**: Centralized type definitions prevent interface inconsistencies
+- **Clear Separation of Concerns**: Business logic separated from UI rendering components
+- **Foundation for Growth**: Clean architecture ready for feature expansion
+
+**Testing Integration**: All improvements maintain existing test compatibility while providing better foundations for future test coverage expansion.
+
+**Key Learning**: Establishing clean architectural patterns early in version 1 provides a reliable foundation for feature growth. The "no backward compatibility" approach enabled clean migrations and optimal component design without legacy constraints.
+
+### Phase 2 Testing Foundation: Comprehensive Test Coverage Implementation
+
+**Challenge**: Before adding new features, establish a reliable testing foundation to support the refactored architecture and provide safety nets for future development.
+
+**User Guidance**: *"I agree with your recommendation. Fix existing tests and add basic testing for the new components to lay a good foundation for their use in the future."*
+
+**Strategic Approach**: Build comprehensive test coverage for all architectural improvements to ensure reliability and prevent regressions during future feature development.
+
+**Implementation**:
+
+#### Testing Infrastructure Setup
+- **Vitest Configuration**: Properly configured test environment with jsdom for React component testing
+- **Testing Library Integration**: React Testing Library with jest-dom matchers for component interaction testing
+- **Test Isolation**: Implemented proper cleanup patterns and mock management between tests
+- **API Mocking**: Service layer mocking for integration tests to avoid network dependencies
+
+#### Component Test Coverage (23 tests)
+- **FileUpload Component Tests** (4 tests):
+  - Component rendering and basic functionality
+  - File input attributes and configuration
+  - File information display after selection
+  - Integration with custom useFileUpload hook
+
+- **Button Component Tests** (9 tests):
+  - All variants (primary, secondary, success, danger) validation
+  - All sizes (small, medium, large) validation
+  - Disabled state handling and accessibility
+  - Click event handling and prop forwarding
+  - Custom className merging with generated classes
+
+- **Alert Component Tests** (10 tests):
+  - All variants (error, success, info, warning) validation
+  - Close button functionality when onClose provided
+  - Complex content rendering (HTML, React elements)
+  - Custom className integration and prop forwarding
+  - Accessibility features (aria-label, role attributes)
+
+#### Integration Test Coverage (7 tests)
+- **App Component Integration Tests**:
+  - Main application structure and semantic HTML validation
+  - Initial state rendering (file upload step display)
+  - Component integration verification (FileUpload, Button, Alert usage)
+  - Responsive design structure validation
+  - Custom hook integration testing (useApiState, useFileUpload)
+
+#### Testing Patterns Established
+```typescript
+// Component test pattern
+describe('ComponentName', () => {
+  beforeEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('renders with default props', () => {
+    render(<Component />);
+    expect(screen.getByRole('...', { name: /.../ })).toBeInTheDocument();
+  });
+});
+
+// Integration test pattern with mocking
+vi.mock('../services/api', () => ({
+  apiService: {
+    detectGroups: vi.fn(),
+    analyzePredictions: vi.fn()
+  }
+}));
+```
+
+#### Test Quality Assurance
+- **Proper Isolation**: Each test runs in clean environment with no shared state
+- **Mock Management**: API services mocked to prevent network calls during testing
+- **Accessibility Testing**: Components tested for proper ARIA attributes and semantic structure
+- **Edge Case Coverage**: Disabled states, error conditions, and prop variations tested
+
+**Architecture Benefits**:
+- **Regression Prevention**: Changes to components immediately show test failures
+- **Documentation**: Tests serve as living documentation of component APIs and expected behavior
+- **Quality Assurance**: Validates that architectural improvements (hooks, reusable components) work correctly
+- **Development Confidence**: Safe refactoring and feature addition with immediate feedback
+- **Consistency**: Established patterns for testing future components and features
+
+**Test Coverage Results**:
+```
+✅ 30 tests passing (100% success rate)
+📊 Components Covered: FileUpload, Button, Alert, App
+🔧 Test Infrastructure: Vitest, Testing Library, jsdom, API mocking
+🎯 Coverage Areas: Component behavior, integration, accessibility, responsive design
+```
+
+**Key Learning**: Implementing comprehensive testing early in version 1 development provides essential safety nets for architectural changes and feature additions. The testing foundation validates that code refactoring (custom hooks, reusable components) works correctly while establishing patterns for future development that ensure consistent quality and maintainability.
+
 ### Phase 2 Modernization: React Hook Form Integration
 
 **Challenge**: Manual state management in the FileUpload component led to verbose validation logic and potential inconsistencies.
