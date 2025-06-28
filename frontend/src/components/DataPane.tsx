@@ -129,6 +129,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
     // Find indices of relevant columns
     const dayPtIndex = headers.indexOf('day_pt');
     const predictionConfidenceIndex = headers.indexOf('prediction_confidence');
+    const predictionIndex = headers.indexOf('prediction');
     
     // Find all probability columns (excluding non-probability columns)
     const knownColumns = new Set(['day_pt', 'prediction', 'model_version', 'user_id', 'prediction_confidence']);
@@ -137,7 +138,8 @@ export const DataPane: React.FC<DataPaneProps> = ({
     return rows.map(row => {
       const dataPoint: any = {
         date: row[dayPtIndex] || '',
-        prediction_confidence: predictionConfidenceIndex >= 0 ? parseFloat(row[predictionConfidenceIndex]) * 100 : 0
+        prediction_confidence: predictionConfidenceIndex >= 0 ? parseFloat(row[predictionConfidenceIndex]) * 100 : 0,
+        prediction: predictionIndex >= 0 ? row[predictionIndex] : ''
       };
       
       // Add probability values as percentages (multiply by 100 for 0-100 scale)
@@ -150,6 +152,29 @@ export const DataPane: React.FC<DataPaneProps> = ({
           }
         }
       });
+      
+      // Calculate prediction step line position (fixed discrete positions)
+      const prediction = dataPoint.prediction?.trim();
+      
+      // Map prediction categories to fixed Y-positions (0 to number of categories)
+      const categoryIndex = probabilityColumns.indexOf(prediction);
+      
+      if (categoryIndex >= 0) {
+        dataPoint.prediction_step_position = categoryIndex;
+      } else {
+        // Fallback: find the category with highest probability value
+        // This handles cases where prediction value doesn't exactly match column names
+        let maxProbability = -1;
+        let maxIndex = 0;
+        probabilityColumns.forEach((col, index) => {
+          const probValue = dataPoint[col] || 0;
+          if (probValue > maxProbability) {
+            maxProbability = probValue;
+            maxIndex = index;
+          }
+        });
+        dataPoint.prediction_step_position = maxIndex;
+      }
       
       return dataPoint;
     });
@@ -279,10 +304,29 @@ export const DataPane: React.FC<DataPaneProps> = ({
                   tickFormatter={(value) => `${Math.round(value)}%`}
                   ticks={[0, 20, 40, 60, 80, 100]}
                 />
+                <YAxis 
+                  yAxisId="prediction"
+                  orientation="right"
+                  domain={[0, probabilityColumns.length - 1]}
+                  type="number"
+                  tick={{ fontSize: 12 }}
+                  label={{ value: 'Prediction', angle: 90, position: 'insideRight' }}
+                  tickFormatter={(value) => {
+                    const index = Math.round(value);
+                    return probabilityColumns[index] ? formatColumnName(probabilityColumns[index]) : '';
+                  }}
+                  ticks={probabilityColumns.map((_, index) => index)}
+                />
                 <Tooltip 
                   formatter={(value: number, name: string) => {
-                    if (name === 'prediction_confidence') {
+                    if (name === 'Prediction Confidence') {
                       return [`${value.toFixed(1)}%`, 'Prediction Confidence'];
+                    }
+                    if (name === 'Predicted Category') {
+                      // Get the category name from the probabilityColumns array using the index
+                      const index = Math.round(value);
+                      const categoryName = probabilityColumns[index] || 'Unknown';
+                      return [formatColumnName(categoryName), 'Predicted Category'];
                     }
                     return [`${value.toFixed(1)}%`, formatColumnName(name)];
                   }}
@@ -316,11 +360,22 @@ export const DataPane: React.FC<DataPaneProps> = ({
                   yAxisId="percentage"
                   type="monotone"
                   dataKey="prediction_confidence"
-                  stroke="#333333"
+                  stroke="#666666"
                   strokeWidth={3}
                   strokeDasharray="5 5"
-                  dot={{ fill: '#333333', stroke: '#333333', strokeWidth: 2, r: 4 }}
+                  dot={{ fill: '#666666', stroke: '#666666', strokeWidth: 2, r: 4 }}
                   name="Prediction Confidence"
+                />
+                
+                {/* Prediction step line overlay */}
+                <Line
+                  yAxisId="prediction"
+                  type="step"
+                  dataKey="prediction_step_position"
+                  stroke="#000000"
+                  strokeWidth={2}
+                  dot={false}
+                  name="Predicted Category"
                 />
               </ComposedChart>
             </ResponsiveContainer>

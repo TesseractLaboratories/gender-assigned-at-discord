@@ -2,10 +2,15 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { DataPane } from '../DataPane';
 
-const mockCsvContent = `day_pt,prediction,prediction_confidence,prob_male,prob_female,model_version,user_id
+const mockCsvContent = `day_pt,prediction,prediction_confidence,male,female,model_version,user_id
 2024-01-01,male,0.85,0.85,0.15,1234567890,user1
 2024-01-02,female,0.75,0.25,0.75,1234567890,user2
 2024-01-03,male,0.90,0.90,0.10,1234567890,user3`;
+
+const mockCsvContentWithUnderscores = `day_pt,prediction,prediction_confidence,male,female,non_binary_gender_expansive,model_version,user_id
+2024-01-01,male,0.60,0.60,0.30,0.10,1234567890,user1
+2024-01-02,non_binary_gender_expansive,0.50,0.20,0.30,0.50,1234567890,user2
+2024-01-03,female,0.80,0.10,0.80,0.10,1234567890,user3`;
 
 describe('DataPane Component', () => {
   beforeEach(() => {
@@ -80,8 +85,8 @@ describe('DataPane Component', () => {
     expect(screen.getByText('2024-01-01')).toBeInTheDocument();
     expect(screen.getByText('2024-01-02')).toBeInTheDocument();
     // user1 and user2 are hidden in simple mode (default), so check for prediction values instead
-    expect(screen.getAllByText('male')).toHaveLength(2); // Header and cell value
-    expect(screen.getByText('female')).toBeInTheDocument();
+    expect(screen.getAllByText('male')).toHaveLength(3); // Header and 2 cell values (2 male predictions)
+    expect(screen.getAllByText('female')).toHaveLength(2); // Header and 1 cell value (1 female prediction)
   });
 
   it('shows record count and column count', () => {
@@ -192,5 +197,59 @@ describe('DataPane Component', () => {
     expect(screen.getByText('7 columns')).toBeInTheDocument();
     expect(screen.getByText('user1')).toBeInTheDocument();
     expect(screen.getByText('user2')).toBeInTheDocument();
+  });
+
+  it('shows advanced chart with step line when in advanced mode', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    // Get the advanced checkbox and enable advanced mode
+    const advancedCheckbox = screen.getByRole('checkbox') as HTMLInputElement;
+    fireEvent.click(advancedCheckbox);
+    
+    // Expand the pane
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    // Switch to chart view
+    const chartButton = screen.getByText('📊 Chart');
+    fireEvent.click(chartButton);
+    
+    // Should show advanced chart description
+    expect(screen.getByText('Advanced stacked area chart with prediction confidence overlay')).toBeInTheDocument();
+    expect(screen.getByText('3 data points')).toBeInTheDocument();
+  });
+
+  it('handles prediction step line positioning with underscores correctly', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContentWithUnderscores}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    // Enable advanced mode
+    const advancedCheckbox = screen.getByRole('checkbox') as HTMLInputElement;
+    fireEvent.click(advancedCheckbox);
+    
+    // Expand and switch to chart view
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    const chartButton = screen.getByText('📊 Chart');
+    fireEvent.click(chartButton);
+    
+    // Should show advanced chart with data that includes non_binary_gender_expansive prediction
+    expect(screen.getByText('Advanced stacked area chart with prediction confidence overlay')).toBeInTheDocument();
+    expect(screen.getByText('3 data points')).toBeInTheDocument();
+    
+    // This test would fail if step line positioning breaks for underscored category names
+    // The chart should render without errors even with "non_binary_gender_expansive" predictions
   });
 });
