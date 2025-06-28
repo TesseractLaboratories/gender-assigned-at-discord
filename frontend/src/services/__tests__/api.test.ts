@@ -1,0 +1,290 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { apiService } from '../api';
+
+// Mock axios
+vi.mock('axios', () => ({
+  default: {
+    post: vi.fn(),
+    get: vi.fn(),
+    defaults: {}
+  }
+}));
+
+import axios from 'axios';
+
+const mockedAxios = vi.mocked(axios);
+
+describe('API Service', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('detectGroups', () => {
+    it('should successfully detect groups', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const mockResponse = {
+        data: {
+          success: true,
+          body: {
+            availableGroups: ['gender', 'age'],
+            totalRecords: 166
+          },
+          code: 200,
+          messages: []
+        }
+      };
+
+      mockedAxios.post.mockResolvedValueOnce(mockResponse);
+
+      const result = await apiService.detectGroups(mockFile);
+
+      expect(mockedAxios.post).toHaveBeenCalledWith('/api/groups', expect.any(FormData), {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      expect(result).toEqual(mockResponse.data);
+    });
+
+    it('should handle API errors by throwing', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const mockError = new Error('API Error');
+
+      mockedAxios.post.mockRejectedValueOnce(mockError);
+
+      await expect(apiService.detectGroups(mockFile)).rejects.toThrow('API Error');
+    });
+
+    it('should create FormData with correct file field', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const mockResponse = {
+        data: {
+          success: true,
+          body: { availableGroups: [], totalRecords: 0 },
+          code: 200
+        }
+      };
+
+      mockedAxios.post.mockResolvedValueOnce(mockResponse);
+
+      await apiService.detectGroups(mockFile);
+
+      const formDataCall = mockedAxios.post.mock.calls[0];
+      const formData = formDataCall[1] as FormData;
+      
+      expect(formData.get('file')).toBe(mockFile);
+    });
+
+    it('should use correct API endpoint', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const mockResponse = { data: { success: true, body: {}, code: 200 } };
+
+      mockedAxios.post.mockResolvedValueOnce(mockResponse);
+
+      await apiService.detectGroups(mockFile);
+
+      expect(mockedAxios.post).toHaveBeenCalledWith('/api/groups', expect.any(FormData), expect.any(Object));
+    });
+  });
+
+  describe('analyzePredictions', () => {
+    it('should successfully analyze predictions', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const group = 'gender';
+      const mockCsvData = 'day_pt,prediction,prediction_confidence,female,male,model_version,user_id\n2023-01-01,male,0.75,0.25,0.75,2023-01-01T00:00:00.000000Z,123';
+      
+      const mockResponse = {
+        data: mockCsvData
+      };
+
+      mockedAxios.post.mockResolvedValueOnce(mockResponse);
+
+      const result = await apiService.analyzePredictions(group, mockFile);
+
+      expect(mockedAxios.post).toHaveBeenCalledWith(`/api/analyze/${group}`, expect.any(FormData), {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        responseType: 'text',
+      });
+
+      expect(result).toBe(mockCsvData);
+    });
+
+    it('should handle API errors during analysis', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const group = 'gender';
+      const mockError = new Error('Analysis failed');
+
+      mockedAxios.post.mockRejectedValueOnce(mockError);
+
+      await expect(apiService.analyzePredictions(group, mockFile)).rejects.toThrow('Analysis failed');
+    });
+
+    it('should create FormData with correct file field for analysis', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const group = 'age';
+      const mockResponse = { data: 'csv,data\ntest,value' };
+
+      mockedAxios.post.mockResolvedValueOnce(mockResponse);
+
+      await apiService.analyzePredictions(group, mockFile);
+
+      const formDataCall = mockedAxios.post.mock.calls[0];
+      const formData = formDataCall[1] as FormData;
+      
+      expect(formData.get('file')).toBe(mockFile);
+    });
+
+    it('should handle special characters in group names', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const group = 'age-range_v2';
+      const mockResponse = { data: 'csv,data' };
+
+      mockedAxios.post.mockResolvedValueOnce(mockResponse);
+
+      await apiService.analyzePredictions(group, mockFile);
+
+      expect(mockedAxios.post).toHaveBeenCalledWith('/api/analyze/age-range_v2', expect.any(FormData), expect.any(Object));
+    });
+
+    it('should use text response type for CSV data', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const group = 'test';
+      const mockResponse = { data: 'csv,data' };
+
+      mockedAxios.post.mockResolvedValueOnce(mockResponse);
+
+      await apiService.analyzePredictions(group, mockFile);
+
+      expect(mockedAxios.post).toHaveBeenCalledWith(
+        expect.any(String), 
+        expect.any(FormData), 
+        expect.objectContaining({
+          responseType: 'text'
+        })
+      );
+    });
+  });
+
+  describe('healthCheck', () => {
+    it('should successfully perform health check', async () => {
+      const mockResponse = {
+        data: 'Discord Analytics API is running'
+      };
+
+      mockedAxios.get.mockResolvedValueOnce(mockResponse);
+
+      const result = await apiService.healthCheck();
+
+      expect(mockedAxios.get).toHaveBeenCalledWith('/api/health');
+
+      expect(result).toBe('Discord Analytics API is running');
+    });
+
+    it('should handle health check failures', async () => {
+      const mockError = new Error('Health check failed');
+
+      mockedAxios.get.mockRejectedValueOnce(mockError);
+
+      await expect(apiService.healthCheck()).rejects.toThrow('Health check failed');
+    });
+
+    it('should use correct health check endpoint', async () => {
+      const mockResponse = { data: 'OK' };
+
+      mockedAxios.get.mockResolvedValueOnce(mockResponse);
+
+      await apiService.healthCheck();
+
+      expect(mockedAxios.get).toHaveBeenCalledWith('/api/health');
+    });
+  });
+
+  describe('Request Configuration', () => {
+    it('should set multipart form data headers for file uploads', async () => {
+      const mockFile = new File(['test'], 'test.json');
+      
+      mockedAxios.post.mockResolvedValue({ data: { success: true, body: {}, code: 200 } });
+
+      await apiService.detectGroups(mockFile);
+      await apiService.analyzePredictions('test', mockFile);
+
+      // Check that all file upload calls used correct headers
+      mockedAxios.post.mock.calls.forEach(call => {
+        const config = call[2];
+        expect(config.headers['Content-Type']).toBe('multipart/form-data');
+      });
+    });
+
+    it('should handle FormData creation properly', async () => {
+      const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
+      const mockResponse = { data: { success: true, body: {}, code: 200 } };
+      
+      mockedAxios.post.mockResolvedValue(mockResponse);
+
+      await apiService.detectGroups(mockFile);
+
+      // Verify FormData was created and file was appended
+      const call = mockedAxios.post.mock.calls[0];
+      const formData = call[1] as FormData;
+      expect(formData).toBeInstanceOf(FormData);
+      expect(formData.get('file')).toBe(mockFile);
+    });
+  });
+
+  describe('Error Handling', () => {
+    it('should log errors and re-throw them for detectGroups', async () => {
+      const mockFile = new File(['test'], 'test.json');
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const mockError = new Error('Test error');
+
+      mockedAxios.post.mockRejectedValueOnce(mockError);
+
+      await expect(apiService.detectGroups(mockFile)).rejects.toThrow('Test error');
+      
+      expect(consoleSpy).toHaveBeenCalledWith('Failed to detect groups:', mockError);
+      
+      consoleSpy.mockRestore();
+    });
+
+    it('should log errors and re-throw them for analyzePredictions', async () => {
+      const mockFile = new File(['test'], 'test.json');
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const mockError = new Error('Test error');
+
+      mockedAxios.post.mockRejectedValueOnce(mockError);
+
+      await expect(apiService.analyzePredictions('test', mockFile)).rejects.toThrow('Test error');
+      
+      expect(consoleSpy).toHaveBeenCalledWith('Failed to analyze predictions:', mockError);
+      
+      consoleSpy.mockRestore();
+    });
+
+    it('should log errors and re-throw them for healthCheck', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const mockError = new Error('Test error');
+
+      mockedAxios.get.mockRejectedValueOnce(mockError);
+
+      await expect(apiService.healthCheck()).rejects.toThrow('Test error');
+      
+      expect(consoleSpy).toHaveBeenCalledWith('Health check failed:', mockError);
+      
+      consoleSpy.mockRestore();
+    });
+  });
+
+  describe('Service Initialization', () => {
+    it('should configure axios timeout on initialization', () => {
+      // The service is already initialized when imported, so we can check if defaults were set
+      expect(axios.defaults.timeout).toBe(30000);
+    });
+  });
+});
