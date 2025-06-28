@@ -1,13 +1,18 @@
+import { useState } from 'react';
 import { FileUpload } from './components/FileUpload';
 import { Button } from './components/Button';
 import { Alert } from './components/Alert';
 import { DataPane } from './components/DataPane';
+import { Help } from './components/Help';
 import { useApiState } from './hooks/useApiState';
 import { AppState } from './types/api';
 import { MESSAGES } from './constants/theme';
 import './App.css';
 
 function App() {
+  // Help page state
+  const [showHelp, setShowHelp] = useState(false);
+
   // Use custom hook for all API state management
   const {
     currentState,
@@ -104,13 +109,35 @@ function App() {
     }
   };
 
+  // Show help page if requested
+  if (showHelp) {
+    return <Help onClose={() => setShowHelp(false)} />;
+  }
+
   // JSX return - this is what gets rendered to the browser
   return (
-    <div className="App">
-      <header>
-        <h1>Discord Analytics Dashboard</h1>
-        <p>Upload and analyze Discord user prediction data</p>
-      </header>
+    <>
+      <Button 
+        variant="secondary" 
+        size="small" 
+        onClick={() => setShowHelp(true)}
+        className="help-button-floating"
+        style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          zIndex: 1000,
+          margin: 0
+        }}
+      >
+        Help
+      </Button>
+      
+      <div className="App">
+        <header>
+          <h1>Discord Analytics Dashboard</h1>
+          <p>Upload and analyze Discord user prediction data</p>
+        </header>
 
       <main>
         {error && (
@@ -127,7 +154,8 @@ function App() {
           Loading...
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
 

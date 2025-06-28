@@ -19,12 +19,141 @@ body {
   padding: 0;
 }
 
+/* Floating help button */
+.button.help-button-floating {
+  position: fixed !important;
+  top: 20px !important;
+  right: 20px !important;
+  z-index: 1000 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+  margin: 0 !important;
+}
+
+/* Mobile responsive positioning for help button */
+@media (max-width: 768px) {
+  .button.help-button-floating {
+    position: relative !important;
+    top: auto !important;
+    right: 10px !important;
+    left: auto !important;
+    margin: 5px 0px 0px auto !important;
+    display: block !important;
+    width: fit-content !important;
+  }
+  
+  /* Reduce space at the top for the help button */
+  .App {
+    padding-top: 0px !important;
+  }
+}
+
 /* Base application styles */
 .App {
   max-width: 800px;
   margin: 0 auto;
   padding: 20px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+/* Help page styles - Dark theme */
+.help {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  line-height: 1.6;
+  background-color: #1a1a1a;
+  color: #e0e0e0;
+  min-height: 100vh;
+}
+
+.help__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  border-bottom: 2px solid var(--color-brand-navy);
+  padding-bottom: 20px;
+}
+
+.help__header-left {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.help__logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+}
+
+.help__header h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 2.2rem;
+}
+
+.help__content {
+  max-width: 100%;
+}
+
+.help__section {
+  margin-bottom: 30px;
+}
+
+.help__section h2 {
+  color: #ffffff;
+  font-size: 1.4rem;
+  margin-bottom: 12px;
+  border-left: 4px solid var(--color-brand-navy);
+  padding-left: 15px;
+}
+
+.help__section p {
+  color: #e0e0e0;
+  margin-bottom: 15px;
+  text-align: left;
+  font-size: 1rem;
+}
+
+.help__section code {
+  background-color: #2d2d2d;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 0.9em;
+  color: #ffffff;
+  border: 1px solid #444444;
+}
+
+.help__section a {
+  color: #4da6ff;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.help__section a:hover {
+  text-decoration: underline;
+  color: #66b3ff;
+}
+
+.help__section em {
+  font-style: italic;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.help__credit {
+  border-top: 1px solid #444444;
+  padding-top: 20px;
+  font-style: italic;
+  text-align: center;
+}
+
+.help__credit p {
+  color: #b0b0b0;
+  margin: 0;
 }
 
 /* Header styles */

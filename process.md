@@ -1583,3 +1583,182 @@ it('switches to chart view when chart button clicked', () => {
 - **Responsive Design**: Mobile-optimized chart interactions and layout adaptations
 
 **Key Learning**: Advanced data visualization requires careful attention to data scaling consistency and user-driven testing to identify real-world usage issues. The combination of sophisticated chart libraries (Recharts ComposedChart) with systematic data processing and responsive user feedback creates professional-quality analytical tools that serve both casual exploration and detailed analysis needs. The iterative development approach—implement, test with users, identify issues, fix immediately—proves more effective than extensive upfront testing for complex visualizations where edge cases emerge through actual usage patterns.
+
+### Phase 2 Help Page Implementation: User Experience and Responsive Design
+
+**Challenge**: Create a comprehensive help page with clear content explaining the application functionality, security considerations, and data handling processes while maintaining excellent user experience across all device sizes.
+
+**User Guidance**: *"The main things I want it to cover are: 'Should you trust this page?' 'How do I get my data from Discord?' [detailed content provided]"*
+
+**Strategic Approach**: Implement a full-featured help system with dark theme design, responsive positioning, and comprehensive content coverage.
+
+**Implementation**:
+
+#### 1. Comprehensive Help Content Structure
+
+**Content Strategy**:
+- **Security Transparency**: Honest discussion of data handling, encryption, and trust considerations
+- **Data Extraction Guide**: Step-by-step instructions for obtaining Discord analytics data
+- **Functionality Explanations**: Clear descriptions of table and chart features
+- **Technical Instructions**: Terminal commands and file processing guidance
+
+**Content Highlights**:
+```
+"Should you trust this page?"
+"Absolutely not. This is an arbitrary page on the internet asking you to upload a bunch of user data..."
+
+"How do I get my data from Discord?"
+"If you go to your settings, under Settings > Privacy & Safety > Request All My Data..."
+
+"How do the tables work?"
+"The basic columns are the date of the prediction (day_pt), followed by the category Discord was most confident predicting..."
+```
+
+#### 2. Dark Theme Design Implementation
+
+**Professional Dark Theme**:
+- **Background**: `#1a1a1a` - Professional dark grey with high contrast
+- **Text**: `#e0e0e0` - Light grey for optimal readability
+- **Headers**: `#ffffff` - White for maximum contrast and hierarchy
+- **Code blocks**: `#2d2d2d` background with `#ffffff` text and subtle borders
+- **Links**: `#4da6ff` - Bright blue with `#66b3ff` hover states
+
+**Typography and Layout**:
+- **Section headers**: Navy blue accent borders for brand consistency
+- **Code formatting**: Proper monospace styling with background differentiation
+- **Responsive typography**: Readable font sizes across all devices
+- **Content structure**: Clear section separation with appropriate spacing
+
+#### 3. Brand Integration and Visual Identity
+
+**Logo Integration**:
+- **Tesseract logo**: White version positioned left of the help header
+- **Size optimization**: 48px height with automatic width scaling
+- **Clean spacing**: 15px gap between logo and title text
+- **Brand consistency**: Logo presence reinforces application identity
+
+**Brand Color Usage**:
+- **Navy blue accents**: Used for header borders and section dividers
+- **Consistent theming**: Matches main application color scheme
+- **Professional appearance**: Dark theme with branded accent colors
+
+#### 4. Responsive Design and Mobile Optimization
+
+**Critical Challenge**: Help button positioning caused overlap issues on small screens while maintaining excellent desktop experience.
+
+**Responsive Design Solutions**:
+
+**Desktop Experience (>768px)**:
+- **Fixed positioning**: `position: fixed; top: 20px; right: 20px`
+- **Floating behavior**: Button stays in viewport corner during scrolling
+- **Clean separation**: Positioned outside main content area
+
+**Mobile Experience (≤768px)**:
+- **Relative positioning**: Button integrated into document flow
+- **Right alignment**: `margin-left: auto; right: 10px`
+- **Minimal spacing**: Tight positioning above title (`padding-top: 0px`)
+- **No overlap**: Content pushes down naturally instead of overlapping
+
+**Technical Implementation**:
+```css
+/* Desktop - floating button */
+.button.help-button-floating {
+  position: fixed !important;
+  top: 20px !important;
+  right: 20px !important;
+}
+
+/* Mobile - integrated positioning */
+@media (max-width: 768px) {
+  .button.help-button-floating {
+    position: relative !important;
+    margin: 5px 0px 0px auto !important;
+    right: 10px !important;
+  }
+  .App {
+    padding-top: 0px !important;
+  }
+}
+```
+
+#### 5. User-Driven Design Iteration Process
+
+**Iterative Positioning Refinement**:
+1. **Initial implementation**: Fixed positioning caused mobile overlap
+2. **Mobile adaptation**: Relative positioning eliminated overlap but created excessive spacing
+3. **Spacing optimization**: Multiple iterations reducing padding from `60px` → `20px` → `8px` → `3px` → `0px`
+4. **Alignment adjustment**: Changed from centered to right-aligned for consistency
+
+**User Feedback Integration**:
+- **"it's overlapping instead of pushing the title down"** → Changed positioning approach
+- **"there's a big gap between the title and the button, 5 times the height"** → Aggressive spacing reduction
+- **"we can perform about the same amount of reduction again"** → Iterative refinement approach
+- **"let's also move it to the right side rather than being centered"** → Alignment consistency
+
+#### 6. Content Enhancement and User Experience Polish
+
+**Progressive Content Improvement**:
+- **Visual readability**: Multiple iterations on dark theme contrast and spacing
+- **Brand consistency**: Navy blue accents replacing generic green colors
+- **Content personality**: Added smiley face (😃) to humanize security warning section
+- **Link integration**: Proper external link handling with security attributes
+
+**Testing and Quality Assurance**:
+- **Comprehensive test coverage**: Added 7 new tests for Help component (71 total tests)
+- **Content validation**: Tests verify all sections, external links, and functionality
+- **Responsive behavior**: CSS media queries tested across screen sizes
+- **Accessibility**: Proper semantic HTML, alt text, and keyboard navigation
+
+#### 7. Technical Architecture and Performance
+
+**Component Design Patterns**:
+- **Clean separation**: Help component isolated with single responsibility
+- **State management**: Simple show/hide toggle with React useState
+- **CSS organization**: Scoped styling with BEM naming conventions
+- **Asset optimization**: Logo assets properly organized in public directory
+
+**Performance Considerations**:
+- **Lazy rendering**: Help content only rendered when requested
+- **Minimal bundle impact**: No additional dependencies for help functionality
+- **Efficient CSS**: Media queries for responsive behavior without JavaScript
+- **Clean navigation**: Simple state toggle without complex routing
+
+**Code Quality Standards**:
+- **TypeScript integration**: Full type safety with proper interfaces
+- **Testing coverage**: Comprehensive unit tests for all functionality
+- **CSS methodology**: Consistent class naming and responsive design patterns
+- **Accessibility compliance**: Proper ARIA attributes and semantic structure
+
+#### 8. User Experience Design Principles
+
+**Progressive Disclosure**:
+- **Optional access**: Help available but not obtrusive to main workflow
+- **Context-appropriate positioning**: Floating on desktop, integrated on mobile
+- **Clear navigation**: Simple back button with intuitive arrow icon
+
+**Content Strategy**:
+- **Honest communication**: Transparent about security and data handling
+- **Practical guidance**: Step-by-step instructions for data extraction
+- **Educational value**: Clear explanations of chart and table functionality
+- **Attribution**: Proper credit to inspiration sources
+
+**Visual Design Principles**:
+- **High contrast**: Excellent readability in dark theme
+- **Consistent spacing**: Systematic approach to layout and typography
+- **Brand integration**: Logo and color scheme reinforce application identity
+- **Professional appearance**: Clean, modern design suitable for technical users
+
+**Phase Achievements**:
+```
+✅ Comprehensive Help System: Six major content sections with practical guidance
+✅ Dark Theme Design: Professional appearance with excellent contrast and readability
+✅ Responsive Design: Seamless experience across desktop and mobile devices
+✅ Brand Integration: Logo and color scheme consistent with application identity
+✅ User-Driven Iteration: Multiple refinement cycles based on direct user feedback
+✅ Technical Excellence: Full TypeScript, comprehensive testing, clean architecture
+✅ Performance Optimization: Lazy rendering, minimal bundle impact, efficient CSS
+```
+
+**Key Learning**: Responsive design requires fundamentally different approaches for different screen sizes rather than simple scaling. The combination of user feedback-driven iteration with technical implementation flexibility enables creation of interfaces that work excellently across all device types. The iterative refinement process—implement, test with user, adjust based on specific feedback, repeat—proves essential for achieving pixel-perfect responsive design that meets real-world usage patterns.
+
+**Foundation for Future Features**: The help system architecture provides a solid foundation for additional documentation features such as interactive tutorials, contextual help tooltips, or feature announcements, while the responsive design patterns established can be applied to other components requiring adaptive behavior across screen sizes.
