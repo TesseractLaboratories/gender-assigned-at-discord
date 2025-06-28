@@ -137,7 +137,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
     const probabilityColumns = headers.filter(header => !knownColumns.has(header));
     
     return rows.map(row => {
-      const dataPoint: any = {
+      const dataPoint: Record<string, string | number> = {
         date: row[dayPtIndex] || '',
         prediction_confidence: predictionConfidenceIndex >= 0 ? parseFloat(row[predictionConfidenceIndex]) * 100 : 0,
         prediction: predictionIndex >= 0 ? row[predictionIndex] : ''
@@ -155,7 +155,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
       });
       
       // Calculate prediction step line position (fixed discrete positions)
-      const prediction = dataPoint.prediction?.trim();
+      const prediction = typeof dataPoint.prediction === 'string' ? dataPoint.prediction.trim() : String(dataPoint.prediction);
       
       // Map prediction categories to fixed Y-positions (0 to number of categories)
       const categoryIndex = probabilityColumns.indexOf(prediction);
@@ -168,9 +168,10 @@ export const DataPane: React.FC<DataPaneProps> = ({
         let maxProbability = -1;
         let maxIndex = 0;
         probabilityColumns.forEach((col, index) => {
-          const probValue = dataPoint[col] || 0;
-          if (probValue > maxProbability) {
-            maxProbability = probValue;
+          const probValue = dataPoint[col];
+          const numericValue = typeof probValue === 'number' ? probValue : 0;
+          if (numericValue > maxProbability) {
+            maxProbability = numericValue;
             maxIndex = index;
           }
         });
@@ -256,8 +257,6 @@ export const DataPane: React.FC<DataPaneProps> = ({
 
       // Use html2canvas to capture the entire chart container
       const canvas = await html2canvas(chartContainer as HTMLElement, {
-        backgroundColor: '#e8eaed',
-        scale: 2, // Higher quality export
         useCORS: true,
         allowTaint: true
       });

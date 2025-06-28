@@ -2,7 +2,7 @@
 // Centralizes all interfaces for backend communication
 
 // Generic API response wrapper - matches backend ApiResponseWrapper<T>
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   body?: T;
   code: number;

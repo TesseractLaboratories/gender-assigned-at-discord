@@ -4,18 +4,8 @@ import * as matchers from '@testing-library/jest-dom/matchers';
 // Extend expect with jest-dom matchers
 expect.extend(matchers);
 
-// TypeScript declaration for jest-dom matchers
-declare module 'vitest' {
-  interface Assertion<T = any> {
-    toBeInTheDocument(): T;
-    toHaveClass(...classNames: string[]): T;
-    toHaveAttribute(attr: string, value?: string): T;
-    toHaveTextContent(text: string | RegExp): T;
-    toBeDisabled(): T;
-    toBeChildOf(element: Element): T;
-    toHaveLength(length: number): T;
-  }
-}
+// Jest-dom matchers are already included via @testing-library/jest-dom/matchers
+// No need to redeclare the interface as it conflicts with existing types
 
 // Add custom helper for testing hierarchy
 expect.extend({

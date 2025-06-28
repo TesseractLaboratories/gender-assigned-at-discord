@@ -37,8 +37,8 @@ class CsvGenerationServiceTest {
         assertTrue(header.contains("day_pt"));
         assertTrue(header.contains("prediction"));
         assertTrue(header.contains("prediction_confidence"));
-        assertTrue(header.contains("prob_female"));
-        assertTrue(header.contains("prob_male"));
+        assertTrue(header.contains("female"));
+        assertTrue(header.contains("male"));
         assertTrue(header.contains("model_version"));
         assertTrue(header.contains("user_id"));
         
@@ -65,13 +65,13 @@ class CsvGenerationServiceTest {
         String[] lines = csv.split("\n");
         String header = lines[0];
         
-        assertTrue(header.contains("prob_13_17"));
-        assertTrue(header.contains("prob_18_24"));
-        assertTrue(header.contains("prob_25_34"));
-        assertTrue(header.contains("prob_35_over"));
+        assertTrue(header.contains("13_17"));
+        assertTrue(header.contains("18_24"));
+        assertTrue(header.contains("25_34"));
+        assertTrue(header.contains("35_over"));
         
-        int prob13Index = header.indexOf("prob_13_17");
-        int prob18Index = header.indexOf("prob_18_24");
+        int prob13Index = header.indexOf("13_17");
+        int prob18Index = header.indexOf("18_24");
         assertTrue(prob13Index < prob18Index, "Probability columns should be sorted alphabetically");
     }
     
