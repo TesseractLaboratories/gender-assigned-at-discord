@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from './Button';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ComposedChart, Area, Line } from 'recharts';
+import html2canvas from 'html2canvas';
 
 interface DataPaneProps {
   csvContent: string;
@@ -243,6 +244,42 @@ export const DataPane: React.FC<DataPaneProps> = ({
     );
   };
 
+  // Export chart as PNG using html2canvas - much simpler and more reliable
+  const exportChartAsPNG = async () => {
+    try {
+      // Find the chart container that holds everything
+      const chartContainer = document.querySelector('.data-pane__chart-container');
+      if (!chartContainer) {
+        console.error('Chart container not found');
+        return;
+      }
+
+      // Use html2canvas to capture the entire chart container
+      const canvas = await html2canvas(chartContainer as HTMLElement, {
+        backgroundColor: '#e8eaed',
+        scale: 2, // Higher quality export
+        useCORS: true,
+        allowTaint: true
+      });
+
+      // Convert canvas to blob and download
+      canvas.toBlob((blob) => {
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${selectedGroup}-chart.png`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }
+      }, 'image/png');
+    } catch (error) {
+      console.error('Error exporting chart:', error);
+    }
+  };
+
   const renderChartView = () => {
     const chartData = prepareChartData();
     
@@ -331,10 +368,15 @@ export const DataPane: React.FC<DataPaneProps> = ({
                     return [`${value.toFixed(1)}%`, formatColumnName(name)];
                   }}
                   labelFormatter={(label: string) => `Date: ${label}`}
+                  contentStyle={{
+                    backgroundColor: '#e8eaed',
+                    border: '1px solid #7f8c8d',
+                    borderRadius: '6px'
+                  }}
                 />
                 <Legend 
                   wrapperStyle={{
-                    textShadow: '0 0 2px rgba(0, 0, 0, 0.9), 1px 1px 0px rgba(0, 0, 0, 0.8)',
+                    textShadow: '0 1px 2px rgba(0, 0, 0, 0.4)',
                     fontWeight: '500'
                   }}
                 />
@@ -421,10 +463,15 @@ export const DataPane: React.FC<DataPaneProps> = ({
               <Tooltip 
                 formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
                 labelFormatter={(label: string) => `Date: ${label}`}
+                contentStyle={{
+                  backgroundColor: '#e8eaed',
+                  border: '1px solid #7f8c8d',
+                  borderRadius: '6px'
+                }}
               />
               <Legend 
                 wrapperStyle={{
-                  textShadow: '0 0 2px rgba(0, 0, 0, 0.9), 1px 1px 0px rgba(0, 0, 0, 0.8)',
+                  textShadow: '0 1px 2px rgba(0, 0, 0, 0.4)',
                   fontWeight: '500'
                 }}
               />
@@ -496,6 +543,15 @@ export const DataPane: React.FC<DataPaneProps> = ({
             >
               📊 Chart
             </Button>
+            {viewMode === 'chart' && (
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={exportChartAsPNG}
+              >
+                📷 Export Chart
+              </Button>
+            )}
           </div>
         )}
       </div>

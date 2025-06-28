@@ -415,6 +415,7 @@ header p {
   border: 1px solid var(--color-primary-light);
   border-radius: 8px;
   overflow: hidden;
+  background-color: #e8eaed;
   /* Allow data pane to expand beyond the main App container while staying centered */
   width: calc(100vw - 40px);
   max-width: 1200px;
@@ -428,7 +429,7 @@ header p {
 
 .data-pane__header-section {
   padding: 15px;
-  background-color: var(--color-light-gray);
+  background-color: #e8eaed;
   border-bottom: 1px solid var(--color-primary-light);
   display: flex;
   justify-content: space-between;
@@ -494,7 +495,7 @@ header p {
 
 .data-pane__content {
   padding: 20px;
-  background-color: var(--color-white);
+  background-color: transparent;
 }
 
 /* Table View Styles */
@@ -543,15 +544,23 @@ header p {
   border-bottom: 1px solid var(--color-light-gray);
 }
 
+.data-pane__row:nth-child(even) {
+  background-color: #f1f3f4;
+}
+
+.data-pane__row:nth-child(odd) {
+  background-color: #ffffff;
+}
+
 .data-pane__row:hover {
-  background-color: var(--color-light-gray);
+  background-color: #dadce0 !important;
 }
 
 .data-pane__cell {
   padding: 10px 8px;
   border-right: 1px solid var(--color-light-gray);
   color: var(--color-primary-dark);
-  background-color: var(--color-white);
+  background-color: transparent;
   text-align: center;
   white-space: nowrap;
 }

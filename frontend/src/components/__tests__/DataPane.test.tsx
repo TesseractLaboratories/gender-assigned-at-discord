@@ -252,4 +252,35 @@ describe('DataPane Component', () => {
     // This test would fail if step line positioning breaks for underscored category names
     // The chart should render without errors even with "non_binary_gender_expansive" predictions
   });
+
+  it('shows export chart button only when in chart view', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    // Expand the pane
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    // Initially in table view - no export button
+    expect(screen.queryByText('📷 Export Chart')).not.toBeInTheDocument();
+    
+    // Switch to chart view
+    const chartButton = screen.getByText('📊 Chart');
+    fireEvent.click(chartButton);
+    
+    // Export button should now be visible
+    expect(screen.getByText('📷 Export Chart')).toBeInTheDocument();
+    
+    // Switch back to table view
+    const tableButton = screen.getByText('📋 Table');
+    fireEvent.click(tableButton);
+    
+    // Export button should be hidden again
+    expect(screen.queryByText('📷 Export Chart')).not.toBeInTheDocument();
+  });
 });

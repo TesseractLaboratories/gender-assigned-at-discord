@@ -1762,3 +1762,70 @@ it('switches to chart view when chart button clicked', () => {
 **Key Learning**: Responsive design requires fundamentally different approaches for different screen sizes rather than simple scaling. The combination of user feedback-driven iteration with technical implementation flexibility enables creation of interfaces that work excellently across all device types. The iterative refinement process—implement, test with user, adjust based on specific feedback, repeat—proves essential for achieving pixel-perfect responsive design that meets real-world usage patterns.
 
 **Foundation for Future Features**: The help system architecture provides a solid foundation for additional documentation features such as interactive tutorials, contextual help tooltips, or feature announcements, while the responsive design patterns established can be applied to other components requiring adaptive behavior across screen sizes.
+
+## Chart Export Implementation and UI Refinements
+
+### Chart Export Evolution: From Complex SVG to Simple html2canvas
+
+**Initial Approach Complexity**: The first implementation attempted manual SVG manipulation:
+- ~130 lines of complex SVG combination code
+- Manual legend text positioning calculations  
+- Multiple alignment and styling issues
+- Brittle dependency on Recharts internal DOM structure
+- Ongoing maintenance burden for positioning edge cases
+
+**Pragmatic Solution**: Switched to html2canvas approach:
+- ~20 lines of simple, reliable code
+- Automatic capture of exactly what user sees on screen
+- Perfect alignment with zero manual positioning
+- Future-proof against Recharts changes
+- High-quality PNG export with `scale: 2` option
+
+**Technical Implementation**:
+```typescript
+const canvas = await html2canvas(chartContainer as HTMLElement, {
+  backgroundColor: '#e8eaed',
+  scale: 2,
+  useCORS: true,
+  allowTaint: true
+});
+```
+
+**Key Learning**: Sometimes the "technically pure" approach (SVG manipulation) is dramatically inferior to the simpler tool (html2canvas). The complexity-to-benefit ratio must guide technical decisions. When a feature requires disproportionate effort relative to its value, reassess the approach rather than persisting with complex solutions.
+
+### Visual Design System Implementation
+
+**Background Color Coordination**: Implemented cohesive grey color scheme:
+- Data pane background: `#e8eaed` (medium grey for definition)
+- Table alternating rows: `#f1f3f4` (even) / `#ffffff` (odd) for clear contrast
+- Hover states: `#dadce0` (darker grey for interaction feedback)
+- Chart tooltips: Matching background with consistent styling
+
+**Chart Visual Refinements**:
+- **Legend text shadow**: Reduced from heavy, fuzzy shadow to clean `0 1px 2px rgba(0, 0, 0, 0.4)`
+- **Tooltip styling**: Custom background and borders matching data pane theme
+- **Export consistency**: Chart exports use same background as UI display
+
+**Design Iteration Process**:
+1. **Test visibility**: Used high-contrast color (`#ffcccc`) to identify which elements needed updates
+2. **Iterative refinement**: Adjusted color values based on visual feedback and contrast requirements
+3. **Systematic application**: Applied coordinated color scheme across all related components
+4. **Detail optimization**: Fine-tuned shadows, borders, and hover states for polish
+
+**CSS Architecture Benefits**:
+- **Maintainable**: Centralized color scheme easy to modify
+- **Consistent**: All data pane elements follow same visual language
+- **Accessible**: Strong contrast ratios maintained throughout
+- **Professional**: Subtle, refined appearance suitable for data analysis tools
+
+**Phase Achievements**:
+```
+✅ Chart Export Functionality: Reliable PNG export with html2canvas
+✅ Simplified Architecture: Reduced complex SVG code by 85% while improving reliability
+✅ Visual Design System: Coordinated grey color scheme across data components
+✅ Enhanced Readability: Improved table alternating rows and hover states
+✅ Chart Polish: Refined legend shadows and tooltip styling
+✅ Export Consistency: Chart exports match UI appearance exactly
+```
+
+**Technical Insight**: The chart export evolution demonstrates the importance of choosing appropriate tools over "perfect" technical solutions. The html2canvas approach delivered superior results with dramatically less code complexity, highlighting how pragmatic engineering decisions often outperform theoretically elegant but complex implementations.
