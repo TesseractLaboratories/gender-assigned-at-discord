@@ -18,6 +18,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [hasBeenOpened, setHasBeenOpened] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
+  const [advancedMode, setAdvancedMode] = useState(false);
 
   // Handle expand/collapse with lazy initialization
   const handleToggleExpanded = () => {
@@ -161,11 +162,24 @@ export const DataPane: React.FC<DataPaneProps> = ({
       return <div className="data-pane__empty">No data available</div>;
     }
 
+    // Filter headers and corresponding column data based on advanced mode
+    const shouldShowColumn = (header: string): boolean => {
+      if (advancedMode) {
+        return true; // Show all columns in advanced mode
+      }
+      // Hide user_id and model_version in simple mode
+      return header !== 'user_id' && header !== 'model_version';
+    };
+
+    const filteredHeaders = headers.filter(shouldShowColumn);
+    const headerIndexMap = headers.map((header, index) => ({ header, originalIndex: index }))
+                                  .filter(({ header }) => shouldShowColumn(header));
+
     return (
       <div className="data-pane__table-container">
         <div className="data-pane__table-info">
           <span>{rows.length} records</span>
-          <span>{headers.length} columns</span>
+          <span>{filteredHeaders.length} columns{!advancedMode ? ' (user_id, model_version hidden)' : ''}</span>
           <span style={{ fontStyle: 'italic', color: 'var(--color-primary-light)' }}>
             📅 All dates shown at midnight UTC
           </span>
@@ -174,7 +188,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
           <table className="data-pane__table">
             <thead>
               <tr>
-                {headers.map((header, index) => (
+                {filteredHeaders.map((header, index) => (
                   <th key={index} className="data-pane__table-header">
                     {header}
                   </th>
@@ -184,8 +198,8 @@ export const DataPane: React.FC<DataPaneProps> = ({
             <tbody>
               {rows.map((row, rowIndex) => (
                 <tr key={rowIndex} className="data-pane__row">
-                  {row.map((cell, cellIndex) => {
-                    const header = headers[cellIndex];
+                  {headerIndexMap.map(({ header, originalIndex }, cellIndex) => {
+                    const cell = row[originalIndex];
                     const alignmentClass = getCellAlignmentClass(header);
                     const cellClass = `data-pane__cell ${alignmentClass}`.trim();
                     
@@ -229,11 +243,29 @@ export const DataPane: React.FC<DataPaneProps> = ({
       non_binary_gender_expansive: '#2196F3'  // Blue
     };
 
+    // For now, show which chart type would be displayed
+    if (advancedMode) {
+      return (
+        <div className="data-pane__chart-container">
+          <div className="data-pane__chart-info">
+            <span>{chartData.length} data points</span>
+            <span>Advanced stacked area chart with overlays (coming soon)</span>
+          </div>
+          <div className="data-pane__chart-placeholder">
+            🚀 Advanced Chart Mode
+            <br />
+            <small>Stacked area chart with prediction confidence and discrete prediction overlays</small>
+          </div>
+        </div>
+      );
+    }
+
+    // Simple stacked bar chart
     return (
       <div className="data-pane__chart-container">
         <div className="data-pane__chart-info">
           <span>{chartData.length} data points</span>
-          <span>Probability distribution over time</span>
+          <span>Simple stacked bar chart - Probability distribution over time</span>
         </div>
         <div style={{ width: '100%', height: '400px' }}>
           <ResponsiveContainer width="100%" height="100%">
@@ -294,15 +326,29 @@ export const DataPane: React.FC<DataPaneProps> = ({
     <div className="data-pane">
       {/* Collapsible header */}
       <div className="data-pane__header-section">
-        <Button
-          variant="secondary"
-          size="medium"
-          onClick={handleToggleExpanded}
-          className="data-pane__toggle"
-        >
-          {isExpanded ? '▼' : '▶'} View {selectedGroup} Data
-          {fileName && <span className="data-pane__filename">({fileName})</span>}
-        </Button>
+        <div className="data-pane__header-left">
+          <Button
+            variant="secondary"
+            size="medium"
+            onClick={handleToggleExpanded}
+            className="data-pane__toggle"
+          >
+            {isExpanded ? '▼' : '▶'} View {selectedGroup} Data
+            {fileName && <span className="data-pane__filename">({fileName})</span>}
+          </Button>
+        </div>
+        
+        <div className="data-pane__header-right">
+          <label className="data-pane__advanced-toggle">
+            <input
+              type="checkbox"
+              checked={advancedMode}
+              onChange={(e) => setAdvancedMode(e.target.checked)}
+              className="data-pane__advanced-checkbox"
+            />
+            Advanced data mode
+          </label>
+        </div>
         
         {isExpanded && hasBeenOpened && (
           <div className="data-pane__controls">

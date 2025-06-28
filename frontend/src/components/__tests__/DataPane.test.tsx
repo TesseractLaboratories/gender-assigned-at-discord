@@ -79,8 +79,9 @@ describe('DataPane Component', () => {
     // Check for specific table data that should be unique
     expect(screen.getByText('2024-01-01')).toBeInTheDocument();
     expect(screen.getByText('2024-01-02')).toBeInTheDocument();
-    expect(screen.getByText('user1')).toBeInTheDocument();
-    expect(screen.getByText('user2')).toBeInTheDocument();
+    // user1 and user2 are hidden in simple mode (default), so check for prediction values instead
+    expect(screen.getAllByText('male')).toHaveLength(2); // Header and cell value
+    expect(screen.getByText('female')).toBeInTheDocument();
   });
 
   it('shows record count and column count', () => {
@@ -96,7 +97,7 @@ describe('DataPane Component', () => {
     fireEvent.click(toggleButton);
     
     expect(screen.getByText('3 records')).toBeInTheDocument();
-    expect(screen.getByText('7 columns')).toBeInTheDocument();
+    expect(screen.getByText('5 columns (user_id, model_version hidden)')).toBeInTheDocument();
   });
 
   it('switches to chart view when chart button clicked', () => {
@@ -151,5 +152,37 @@ describe('DataPane Component', () => {
     
     // Table should now be rendered
     expect(container.querySelector('.data-pane__table')).toBeInTheDocument();
+  });
+
+  it('shows advanced mode checkbox and toggles column visibility', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    // Advanced checkbox should be visible even when collapsed
+    const advancedCheckbox = screen.getByLabelText('Advanced data mode');
+    expect(advancedCheckbox).toBeInTheDocument();
+    expect(advancedCheckbox).not.toBeChecked();
+    
+    // Expand the pane
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    // In simple mode, should show 5 columns (user_id and model_version hidden)
+    expect(screen.getByText('5 columns (user_id, model_version hidden)')).toBeInTheDocument();
+    expect(screen.queryByText('user1')).not.toBeInTheDocument();
+    
+    // Toggle advanced mode
+    fireEvent.click(advancedCheckbox);
+    expect(advancedCheckbox).toBeChecked();
+    
+    // In advanced mode, should show all 7 columns
+    expect(screen.getByText('7 columns')).toBeInTheDocument();
+    expect(screen.getByText('user1')).toBeInTheDocument();
+    expect(screen.getByText('user2')).toBeInTheDocument();
   });
 });

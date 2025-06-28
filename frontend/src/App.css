@@ -308,6 +308,16 @@ header p {
   gap: 10px;
 }
 
+.data-pane__header-left {
+  display: flex;
+  align-items: center;
+}
+
+.data-pane__header-right {
+  display: flex;
+  align-items: center;
+}
+
 .data-pane__toggle {
   display: flex;
   align-items: center;
@@ -323,6 +333,21 @@ header p {
 .data-pane__controls {
   display: flex;
   gap: 8px;
+}
+
+.data-pane__advanced-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-primary-dark);
+  cursor: pointer;
+  user-select: none;
+}
+
+.data-pane__advanced-checkbox {
+  margin: 0;
+  cursor: pointer;
 }
 
 .data-pane__content {

@@ -183,8 +183,9 @@ describe('DataPane Chart Functionality', () => {
       // Check that non-percentage columns are not formatted
       expect(screen.getByText('2024-01-01')).toBeInTheDocument();
       expect(screen.getAllByText('male')).toHaveLength(2); // Header and cell
-      expect(screen.getByText('user1')).toBeInTheDocument();
-      expect(screen.getAllByText('1234567890')).toHaveLength(3); // Multiple rows have same model_version
+      // Note: user1 and 1234567890 are hidden in simple mode (default)
+      expect(screen.queryByText('user1')).not.toBeInTheDocument(); // Hidden in simple mode
+      expect(screen.queryByText('1234567890')).not.toBeInTheDocument(); // Hidden in simple mode
     });
   });
 

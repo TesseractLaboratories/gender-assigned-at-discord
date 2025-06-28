@@ -207,14 +207,14 @@ describe('App Integration Tests - Caching and Navigation', () => {
 
       // Should show table by default
       expect(screen.getByText('2 records')).toBeInTheDocument();
-      expect(screen.getByText('8 columns')).toBeInTheDocument();
+      expect(screen.getByText('6 columns (user_id, model_version hidden)')).toBeInTheDocument();
 
       // Switch to chart view
       const chartButton = screen.getByText('📊 Chart');
       fireEvent.click(chartButton);
 
       expect(screen.getByText('2 data points')).toBeInTheDocument();
-      expect(screen.getByText('Probability distribution over time')).toBeInTheDocument();
+      expect(screen.getByText('Simple stacked bar chart - Probability distribution over time')).toBeInTheDocument();
     });
 
     it('should preserve data pane state when navigating back', async () => {
