@@ -280,6 +280,187 @@ header p {
   background-color: #229954;
 }
 
+/* Data Pane Component Styles */
+.data-pane {
+  margin-top: 20px;
+  border: 1px solid var(--color-primary-light);
+  border-radius: 8px;
+  overflow: hidden;
+  /* Allow data pane to expand beyond the main App container while staying centered */
+  width: calc(100vw - 40px);
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  /* Use transform to center relative to viewport */
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.data-pane__header-section {
+  padding: 15px;
+  background-color: var(--color-light-gray);
+  border-bottom: 1px solid var(--color-primary-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.data-pane__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.data-pane__filename {
+  font-size: 14px;
+  color: var(--color-dark-gray);
+  font-weight: normal;
+}
+
+.data-pane__controls {
+  display: flex;
+  gap: 8px;
+}
+
+.data-pane__content {
+  padding: 20px;
+  background-color: var(--color-white);
+}
+
+/* Table View Styles */
+.data-pane__table-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.data-pane__table-info {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: var(--color-dark-gray);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-medium-gray);
+}
+
+.data-pane__table-scroll {
+  max-height: 400px;
+  overflow: auto;
+  border: 1px solid var(--color-medium-gray);
+  border-radius: 6px;
+}
+
+.data-pane__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  table-layout: auto; /* Allow columns to size based on content */
+}
+
+.data-pane__table-header {
+  background-color: var(--color-primary-light);
+  color: var(--color-white);
+  padding: 12px 8px;
+  text-align: center;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  border-bottom: 2px solid var(--color-primary-medium);
+  white-space: nowrap;
+}
+
+.data-pane__row {
+  border-bottom: 1px solid var(--color-light-gray);
+}
+
+.data-pane__row:hover {
+  background-color: var(--color-light-gray);
+}
+
+.data-pane__cell {
+  padding: 10px 8px;
+  border-right: 1px solid var(--color-light-gray);
+  color: var(--color-primary-dark);
+  background-color: var(--color-white);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Specific alignment for certain column types */
+.data-pane__cell--left-align {
+  text-align: left;
+}
+
+.data-pane__cell--right-align {
+  text-align: right;
+}
+
+.data-pane__cell:last-child {
+  border-right: none;
+}
+
+.data-pane__empty {
+  text-align: center;
+  color: var(--color-dark-gray);
+  padding: 40px;
+  font-style: italic;
+}
+
+/* Chart View Styles */
+.data-pane__chart-container {
+  min-height: 300px;
+  padding: 20px;
+}
+
+.data-pane__chart-info {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: var(--color-dark-gray);
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-medium-gray);
+}
+
+.data-pane__chart-placeholder {
+  text-align: center;
+  color: var(--color-dark-gray);
+  font-size: 16px;
+  line-height: 1.6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+}
+
+.data-pane__chart-placeholder small {
+  font-size: 14px;
+  color: var(--color-primary-light);
+}
+
+/* Improve legend text readability with crisp outline and drop shadow - multiple selectors for better coverage */
+.recharts-legend-wrapper text,
+.recharts-legend-item-text,
+.recharts-legend-wrapper .recharts-legend-item-text,
+.recharts-legend-wrapper .recharts-legend-item text {
+  text-shadow: 
+    0 0 2px rgba(0, 0, 0, 0.9),
+    1px 1px 0px rgba(0, 0, 0, 0.8) !important;
+  font-weight: 500 !important;
+}
+
+/* Improve tooltip text readability with crisp outline and drop shadow */
+.recharts-tooltip-wrapper text,
+.recharts-tooltip-label,
+.recharts-tooltip-item {
+  text-shadow: 
+    0 0 2px rgba(0, 0, 0, 0.9),
+    1px 1px 0px rgba(0, 0, 0, 0.8) !important;
+}
+
 /* Responsive design */
 @media (max-width: 768px) {
   .App {
@@ -302,5 +483,28 @@ header p {
   .download-button {
     margin-right: 0;
     margin-bottom: 10px;
+  }
+
+  .data-pane {
+    width: calc(100vw - 20px);
+    /* Keep same centering approach on mobile */
+  }
+
+  .data-pane__header-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .data-pane__controls {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .data-pane__table-scroll {
+    max-height: 250px;
+  }
+
+  .data-pane__cell {
+    max-width: 100px;
   }
 }

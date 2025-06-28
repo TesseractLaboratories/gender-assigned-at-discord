@@ -107,7 +107,7 @@ export const useFileUpload = (
 
   // Auto-trigger parent callback when valid file is selected
   React.useEffect(() => {
-    if (selectedFile && !errors) {
+    if (selectedFile && !errors.file) {
       onFileSelect(selectedFile);
     }
   }, [selectedFile, errors, onFileSelect]);

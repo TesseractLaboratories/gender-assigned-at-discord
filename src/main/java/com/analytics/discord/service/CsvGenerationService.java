@@ -10,6 +10,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.io.StringWriter;
+import java.util.regex.Pattern;
 import java.util.*;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -48,7 +49,7 @@ public class CsvGenerationService {
             headers.add("day_pt");
             headers.add("prediction");
             headers.add("prediction_confidence");
-            sortedProbFields.forEach(field -> headers.add(AnalyticsConstants.PROBABILITY_PREFIX + field));
+            sortedProbFields.forEach(field -> headers.add(field));
             headers.add("model_version");
             headers.add("user_id");
             
@@ -56,7 +57,7 @@ public class CsvGenerationService {
             
             for (CsvOutputRecord record : csvRecords) {
                 List<String> row = new ArrayList<>();
-                row.add(record.dayPt());
+                row.add(trimToDateOnly(record.dayPt()));
                 row.add(record.prediction());
                 row.add(String.valueOf(record.predictionConfidence()));
                 
@@ -65,7 +66,7 @@ public class CsvGenerationService {
                     row.add(StringUtils.defaultString(Objects.toString(value, null)));
                 }
                 
-                row.add(record.modelVersion());
+                row.add(trimToDateOnly(record.modelVersion()));
                 row.add(record.userId());
                 
                 csvWriter.writeNext(row.toArray(new String[0]));
@@ -90,5 +91,32 @@ public class CsvGenerationService {
                 record.getModelVersion(),
                 record.getUserId()
         );
+    }
+    
+    /**
+     * Extracts date portion from datetime strings (YYYY-MM-DD)
+     * Preserves the original date without timezone conversions
+     * 
+     * @param dateTimeString Input datetime string (e.g., "2023-02-22 00:00:00 UTC", "2023-02-15T00:00:00.000000Z")
+     * @return Date-only string (e.g., "2023-02-22") or original string if no date pattern found
+     */
+    private String trimToDateOnly(String dateTimeString) {
+        if (StringUtils.isBlank(dateTimeString)) {
+            return dateTimeString;
+        }
+        
+        String trimmed = dateTimeString.trim();
+        
+        // Extract YYYY-MM-DD pattern from the beginning of the string
+        // This works for both "2023-02-22 00:00:00 UTC" and "2023-02-15T00:00:00.000000Z"
+        Pattern datePattern = Pattern.compile("^(\\d{4}-\\d{2}-\\d{2})");
+        java.util.regex.Matcher matcher = datePattern.matcher(trimmed);
+        
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        
+        // If no date pattern found, return original string
+        return trimmed;
     }
 }

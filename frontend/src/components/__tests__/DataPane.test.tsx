@@ -1,0 +1,155 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { DataPane } from '../DataPane';
+
+const mockCsvContent = `day_pt,prediction,prediction_confidence,prob_male,prob_female,model_version,user_id
+2024-01-01,male,0.85,0.85,0.15,1234567890,user1
+2024-01-02,female,0.75,0.25,0.75,1234567890,user2
+2024-01-03,male,0.90,0.90,0.10,1234567890,user3`;
+
+describe('DataPane Component', () => {
+  beforeEach(() => {
+    cleanup();
+  });
+
+  it('renders collapsed by default', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    expect(screen.getByText(/▶ View gender Data/)).toBeInTheDocument();
+    expect(screen.queryByText(/Table/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Chart/)).not.toBeInTheDocument();
+  });
+
+  it('shows filename in toggle button', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    expect(screen.getByText('(test.json)')).toBeInTheDocument();
+  });
+
+  it('expands and shows controls when clicked', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    expect(screen.getByText(/▼ View gender Data/)).toBeInTheDocument();
+    expect(screen.getByText('📋 Table')).toBeInTheDocument();
+    expect(screen.getByText('📊 Chart')).toBeInTheDocument();
+  });
+
+  it('renders table view by default when expanded', () => {
+    const { container } = render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    // Check for table headers
+    expect(screen.getByText('day_pt')).toBeInTheDocument();
+    expect(screen.getByText('prediction')).toBeInTheDocument();
+    expect(screen.getByText('prediction_confidence')).toBeInTheDocument();
+    
+    // Check that table exists and has data
+    const table = container.querySelector('.data-pane__table');
+    expect(table).toBeInTheDocument();
+    
+    // Check for specific table data that should be unique
+    expect(screen.getByText('2024-01-01')).toBeInTheDocument();
+    expect(screen.getByText('2024-01-02')).toBeInTheDocument();
+    expect(screen.getByText('user1')).toBeInTheDocument();
+    expect(screen.getByText('user2')).toBeInTheDocument();
+  });
+
+  it('shows record count and column count', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    expect(screen.getByText('3 records')).toBeInTheDocument();
+    expect(screen.getByText('7 columns')).toBeInTheDocument();
+  });
+
+  it('switches to chart view when chart button clicked', () => {
+    render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    const chartButton = screen.getByText('📊 Chart');
+    fireEvent.click(chartButton);
+    
+    // Check for chart container and info
+    expect(screen.getByText(/data points/)).toBeInTheDocument();
+    expect(screen.getByText(/Probability distribution over time/)).toBeInTheDocument();
+  });
+
+  it('handles empty CSV content gracefully', () => {
+    render(
+      <DataPane 
+        csvContent=""
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    expect(screen.getByText('No data available')).toBeInTheDocument();
+  });
+
+  it('uses lazy rendering - content not processed until opened', () => {
+    const { container } = render(
+      <DataPane 
+        csvContent={mockCsvContent}
+        selectedGroup="gender"
+        fileName="test.json"
+      />
+    );
+    
+    // Table should not be rendered when collapsed
+    expect(container.querySelector('.data-pane__table')).not.toBeInTheDocument();
+    
+    const toggleButton = screen.getByText(/▶ View gender Data/);
+    fireEvent.click(toggleButton);
+    
+    // Table should now be rendered
+    expect(container.querySelector('.data-pane__table')).toBeInTheDocument();
+  });
+});

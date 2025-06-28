@@ -14,6 +14,7 @@ export const useApiState = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
   const [csvContent, setCsvContent] = useState<string>('');
+  const [csvCache, setCsvCache] = useState<Map<string, string>>(new Map());
 
   // Handle file selection and group detection
   const handleFileSelect = async (file: File) => {
@@ -43,12 +44,25 @@ export const useApiState = () => {
     if (!selectedFile) return;
 
     setSelectedGroup(group);
+    
+    // Check cache first
+    const cachedCsv = csvCache.get(group);
+    if (cachedCsv) {
+      setCsvContent(cachedCsv);
+      setCurrentState(AppState.COMPLETE);
+      return;
+    }
+
     setLoading(true);
     setCurrentState(AppState.PROCESSING);
 
     try {
       const csvResult = await apiService.analyzePredictions(group, selectedFile);
       setCsvContent(csvResult);
+      
+      // Cache the result
+      setCsvCache(prev => new Map(prev).set(group, csvResult));
+      
       setCurrentState(AppState.COMPLETE);
     } catch (err) {
       setError(MESSAGES.ANALYSIS_ERROR);
@@ -74,6 +88,14 @@ export const useApiState = () => {
     window.URL.revokeObjectURL(url);
   };
 
+  // Go back to group selection (preserves cache)
+  const handleBackToGroups = () => {
+    setCurrentState(AppState.GROUP_SELECTION);
+    setSelectedGroup('');
+    setCsvContent('');
+    setError('');
+  };
+
   // Reset to start over
   const handleReset = () => {
     setCurrentState(AppState.FILE_UPLOAD);
@@ -82,6 +104,7 @@ export const useApiState = () => {
     setSelectedGroup('');
     setError('');
     setCsvContent('');
+    setCsvCache(new Map());
   };
 
   // Clear error state
@@ -103,6 +126,7 @@ export const useApiState = () => {
     handleFileSelect,
     handleGroupSelect,
     handleDownload,
+    handleBackToGroups,
     handleReset,
     clearError
   };

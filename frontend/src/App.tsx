@@ -1,6 +1,7 @@
 import { FileUpload } from './components/FileUpload';
 import { Button } from './components/Button';
 import { Alert } from './components/Alert';
+import { DataPane } from './components/DataPane';
 import { useApiState } from './hooks/useApiState';
 import { AppState } from './types/api';
 import { MESSAGES } from './constants/theme';
@@ -15,9 +16,11 @@ function App() {
     selectedGroup,
     loading,
     error,
+    csvContent,
     handleFileSelect,
     handleGroupSelect,
     handleDownload,
+    handleBackToGroups,
     handleReset,
     clearError
   } = useApiState();
@@ -79,10 +82,20 @@ function App() {
               >
                 📥 Download CSV
               </Button>
+              <Button variant="primary" onClick={handleBackToGroups}>
+                ← Back to Group Selection
+              </Button>
               <Button variant="secondary" onClick={handleReset}>
                 🔄 Analyze Another File
               </Button>
             </div>
+            
+            {/* Data visualization pane - lazy loaded when expanded */}
+            <DataPane
+              csvContent={csvContent}
+              selectedGroup={selectedGroup}
+              fileName={selectedFile?.name}
+            />
           </div>
         );
 
