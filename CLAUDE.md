@@ -85,3 +85,37 @@ Column order: `day_pt, prediction, prediction_confidence, [sorted prob_ columns]
 - Filters lines containing "predicted_" for performance
 - Handles parsing errors gracefully with console logging
 - Uses OpenCSV for proper CSV escaping and formatting
+
+## Frontend Architecture
+
+### React/TypeScript Components
+
+- **DataPane**: Collapsible data visualization component with table/chart toggle
+  - Supports both simple and advanced viewing modes
+  - Lazy rendering for performance optimization
+  - Uses Recharts library for stacked bar charts
+  - Advanced mode shows additional columns (user_id, model_version) and enhanced charts
+
+- **FileUpload**: Drag-and-drop file upload with progress tracking
+- **Button**: Reusable button component with variants and sizes
+- **Alert**: Dismissible notification component with multiple types
+
+### State Management
+
+- **useApiState**: Custom hook managing API calls and response caching
+- CSV result caching prevents redundant API calls during navigation
+- Loading states and error handling throughout the application
+
+### Data Visualization Features
+
+- **Simple Mode (default)**: Clean table view with essential columns + basic stacked bar chart
+- **Advanced Mode**: Full data visibility + advanced chart with overlays (planned)
+- **Performance**: Lazy rendering, efficient CSV parsing, responsive design
+- **UI/UX**: Info icon tooltips with multiline support using `&#10;` HTML entities
+
+### Testing Strategy
+
+- Comprehensive unit tests for all components using Vitest + React Testing Library
+- Integration tests covering full user workflows and caching behavior
+- Chart-specific tests for data processing and visualization logic
+- 62+ tests ensuring reliability across all features

@@ -36,6 +36,7 @@ describe('App Integration Tests - Caching and Navigation', () => {
     mockDetectGroups.mockResolvedValue({
       success: true,
       body: mockGroupInfo,
+      code: 200,
       messages: []
     });
   });

@@ -34,6 +34,7 @@ describe('useApiState Hook', () => {
       mockDetectGroups.mockResolvedValue({
         success: true,
         body: mockGroupInfo,
+        code: 200,
         messages: []
       });
       mockAnalyzePredictions.mockResolvedValue(mockCsvContent);
@@ -83,6 +84,7 @@ describe('useApiState Hook', () => {
       mockDetectGroups.mockResolvedValue({
         success: true,
         body: mockGroupInfo,
+        code: 200,
         messages: []
       });
 
@@ -139,6 +141,7 @@ describe('useApiState Hook', () => {
       mockDetectGroups.mockResolvedValue({
         success: true,
         body: mockGroupInfo,
+        code: 200,
         messages: []
       });
       mockAnalyzePredictions.mockResolvedValue(mockCsvContent);
@@ -185,6 +188,7 @@ describe('useApiState Hook', () => {
       mockDetectGroups.mockResolvedValue({
         success: true,
         body: mockGroupInfo,
+        code: 200,
         messages: []
       });
       mockAnalyzePredictions.mockResolvedValue(mockCsvContent);
@@ -224,6 +228,7 @@ describe('useApiState Hook', () => {
       mockDetectGroups.mockResolvedValue({
         success: true,
         body: mockGroupInfo,
+        code: 200,
         messages: []
       });
 
@@ -253,6 +258,7 @@ describe('useApiState Hook', () => {
       mockDetectGroups.mockResolvedValue({
         success: true,
         body: mockGroupInfo,
+        code: 200,
         messages: []
       });
 

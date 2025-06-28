@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from './Button';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ComposedChart, Area, Line } from 'recharts';
 
 interface DataPaneProps {
   csvContent: string;
@@ -137,7 +137,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
     return rows.map(row => {
       const dataPoint: any = {
         date: row[dayPtIndex] || '',
-        prediction_confidence: predictionConfidenceIndex >= 0 ? parseFloat(row[predictionConfidenceIndex]) : 0
+        prediction_confidence: predictionConfidenceIndex >= 0 ? parseFloat(row[predictionConfidenceIndex]) * 100 : 0
       };
       
       // Add probability values as percentages (multiply by 100 for 0-100 scale)
@@ -243,18 +243,87 @@ export const DataPane: React.FC<DataPaneProps> = ({
       non_binary_gender_expansive: '#2196F3'  // Blue
     };
 
-    // For now, show which chart type would be displayed
+    // Advanced stacked area chart with overlay lines
     if (advancedMode) {
       return (
         <div className="data-pane__chart-container">
           <div className="data-pane__chart-info">
             <span>{chartData.length} data points</span>
-            <span>Advanced stacked area chart with overlays (coming soon)</span>
+            <span>Advanced stacked area chart with prediction confidence overlay</span>
           </div>
-          <div className="data-pane__chart-placeholder">
-            🚀 Advanced Chart Mode
-            <br />
-            <small>Stacked area chart with prediction confidence and discrete prediction overlays</small>
+          <div style={{ width: '100%', height: '400px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart
+                data={chartData}
+                margin={{
+                  top: 20,
+                  right: 30,
+                  left: 20,
+                  bottom: 60
+                }}
+              >
+                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                <XAxis 
+                  dataKey="date" 
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                  tick={{ fontSize: 12 }}
+                />
+                <YAxis 
+                  yAxisId="percentage"
+                  domain={[0, 100]}
+                  type="number"
+                  tick={{ fontSize: 12 }}
+                  label={{ value: 'Probability (%)', angle: -90, position: 'insideLeft' }}
+                  tickFormatter={(value) => `${Math.round(value)}%`}
+                  ticks={[0, 20, 40, 60, 80, 100]}
+                />
+                <Tooltip 
+                  formatter={(value: number, name: string) => {
+                    if (name === 'prediction_confidence') {
+                      return [`${value.toFixed(1)}%`, 'Prediction Confidence'];
+                    }
+                    return [`${value.toFixed(1)}%`, formatColumnName(name)];
+                  }}
+                  labelFormatter={(label: string) => `Date: ${label}`}
+                />
+                <Legend 
+                  wrapperStyle={{
+                    textShadow: '0 0 2px rgba(0, 0, 0, 0.9), 1px 1px 0px rgba(0, 0, 0, 0.8)',
+                    fontWeight: '500'
+                  }}
+                />
+                
+                {/* Stacked area charts for probability distributions */}
+                {probabilityColumns.map((column, index) => (
+                  <Area
+                    key={column}
+                    yAxisId="percentage"
+                    type="monotone"
+                    dataKey={column}
+                    stackId="probability"
+                    fill={colors[column as keyof typeof colors] || `hsl(${index * 137.5}, 70%, 50%)`}
+                    fillOpacity={0.7}
+                    stroke={colors[column as keyof typeof colors] || `hsl(${index * 137.5}, 70%, 40%)`}
+                    strokeWidth={1}
+                    name={formatColumnName(column)}
+                  />
+                ))}
+                
+                {/* Prediction confidence overlay line */}
+                <Line
+                  yAxisId="percentage"
+                  type="monotone"
+                  dataKey="prediction_confidence"
+                  stroke="#333333"
+                  strokeWidth={3}
+                  strokeDasharray="5 5"
+                  dot={{ fill: '#333333', stroke: '#333333', strokeWidth: 2, r: 4 }}
+                  name="Prediction Confidence"
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
           </div>
         </div>
       );
@@ -347,6 +416,12 @@ export const DataPane: React.FC<DataPaneProps> = ({
               className="data-pane__advanced-checkbox"
             />
             Advanced data mode
+            <span 
+              className="data-pane__info-icon"
+              title="Advanced mode displays additional chart information and a more advanced graph&#10;(all data is always included in CSV download)"
+            >
+              ℹ️
+            </span>
           </label>
         </div>
         

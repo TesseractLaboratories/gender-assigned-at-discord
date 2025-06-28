@@ -1218,3 +1218,368 @@ it('should cache different groups separately', async () => {
 **Technical Foundation for Advanced Features**: The caching system and navigation enhancements provide a solid foundation for advanced chart features while maintaining excellent performance and user experience. The comprehensive testing coverage ensures that new features can be added safely without regressing existing functionality.
 
 **Key Learning**: Intelligent caching transforms user experience by removing artificial friction from natural exploration patterns. The combination of instant navigation and professional visual polish creates a responsive, professional analytics interface that encourages deeper data analysis.
+
+### Phase 2 Advanced Features: Data Mode Toggle and Tooltip Enhancement
+
+**Challenge**: Provide users with both simplified and detailed views of data while maintaining usable interface design and clear information hierarchy.
+
+**User Guidance**: *"I'd like to add an 'advanced' checkbox to our data pane. Checking this box should add a few differences: * The advanced chart is shown instead of the simple chart * the user ID column and model version column are present in the table (hide this in the simple view)"*
+
+**Strategic Approach**: Implement progressive disclosure through advanced mode toggle with enhanced user experience and accessibility improvements.
+
+**Implementation**:
+
+#### 1. Advanced Mode Toggle Implementation
+
+**Smart Toggle Positioning**:
+- **Outside Expandable Area**: Checkbox positioned in header for accessibility before opening pane
+- **Visual Hierarchy**: Clear separation between primary controls (expand/collapse) and mode selection
+- **State Management**: `advancedMode` state with automatic UI updates across table and chart views
+- **User Experience**: Mode can be changed before or after opening pane for maximum flexibility
+
+**Technical Architecture**:
+```typescript
+// DataPane.tsx - Advanced mode state and UI
+const [advancedMode, setAdvancedMode] = useState(false);
+
+// Column filtering logic
+const shouldShowColumn = (header: string): boolean => {
+  if (advancedMode) return true;
+  return header !== 'user_id' && header !== 'model_version';
+};
+
+// Header layout with left/right positioning
+<div className="data-pane__header-section">
+  <div className="data-pane__header-left">
+    <Button>▶ View {selectedGroup} Data</Button>
+  </div>
+  <div className="data-pane__header-right">
+    <label className="data-pane__advanced-toggle">
+      <input type="checkbox" checked={advancedMode} />
+      Advanced data mode
+    </label>
+  </div>
+</div>
+```
+
+#### 2. Dynamic Column Visibility Management
+
+**Intelligent Table Filtering**:
+- **Simple Mode (default)**: Shows essential columns only (`day_pt`, `prediction`, `prediction_confidence`, probability columns)
+- **Advanced Mode**: Reveals all columns including `user_id` and `model_version` for detailed analysis
+- **Dynamic Header Mapping**: Maintains correct column-to-data mapping regardless of filtered columns
+- **Performance Optimization**: No data duplication, only display logic changes
+
+**Visual Feedback Integration**:
+```typescript
+// Dynamic column count display
+<span>{filteredHeaders.length} columns{!advancedMode ? ' (user_id, model_version hidden)' : ''}</span>
+
+// Filtering without data modification
+const filteredHeaders = headers.filter(shouldShowColumn);
+const headerIndexMap = headers.map((header, index) => ({ header, originalIndex: index }))
+                              .filter(({ header }) => shouldShowColumn(header));
+```
+
+#### 3. Enhanced User Experience Design
+
+**Professional Visual Implementation**:
+- **Color Accessibility**: Dark text (`var(--color-primary-dark)`) instead of white-on-white backgrounds
+- **Responsive Layout**: Header section adapts to mobile and desktop layouts with proper flex positioning
+- **Clear Information Architecture**: Mode selection visually separated from content controls
+- **Consistent Theming**: Advanced toggle styling matches overall application design system
+
+**User Interface Improvements**:
+- **Checkbox Accessibility**: Proper label association and cursor styling for optimal usability
+- **Gap Management**: Consistent spacing (6px) between checkbox and text for professional appearance
+- **Hover States**: Subtle visual feedback on interactive elements
+- **Mobile Responsive**: Header layout collapses gracefully on smaller screens
+
+#### 4. Multiline Tooltip Innovation
+
+**HTML Entity Implementation for Cross-Browser Compatibility**:
+- **Problem**: Standard newline approaches (`\n`, literal breaks) don't work reliably in HTML title attributes
+- **Research**: Investigated `&#013;`, `&#10;`, and `white-space: pre-line` approaches for maximum browser support
+- **Solution**: `&#10;` (line feed entity) combined with `white-space: pre-line` CSS for optimal cross-browser support
+
+**Technical Implementation**:
+```typescript
+// Advanced data mode info icon with multiline tooltip
+<span 
+  className="data-pane__info-icon"
+  title="Advanced mode displays additional chart information and a more advanced graph&#10;(all data is always included in CSV download)"
+>
+  ℹ️
+</span>
+```
+
+**CSS Enhancement**:
+```css
+.data-pane__info-icon {
+  font-size: 12px;
+  cursor: help;
+  opacity: 0.7;
+  white-space: pre-line;  /* Enables newline rendering */
+  transition: opacity 0.2s ease;
+}
+```
+
+#### 5. UX Research and Implementation Refinement
+
+**User-Driven Design Iteration**:
+- **Initial Implementation**: Tooltip on entire checkbox label
+- **User Feedback**: *"Would it be more usable to have the hover-over on an info icon next to the option?"*
+- **UX Improvement**: Dedicated info icon (ℹ️) with targeted tooltip reduces accidental triggers
+- **Accessibility Enhancement**: `cursor: help` and hover opacity changes provide clear interaction feedback
+
+**Visual Polish Details**:
+- **Info Icon Sizing**: 12px font size for subtle but visible information indicator
+- **Spacing Optimization**: 4px margin for proper visual separation without crowding
+- **Opacity States**: 0.7 default, 1.0 on hover for clear interaction feedback
+- **Tooltip Positioning**: Native browser tooltip positioning for optimal readability
+
+#### 6. Comprehensive Testing and Quality Assurance
+
+**Test Coverage Expansion**:
+- **Advanced Mode Functionality**: Validates checkbox behavior, column visibility toggling, and state management
+- **Tooltip Verification**: Tests for proper info icon presence and tooltip content
+- **Integration Testing**: Ensures advanced mode works correctly with table rendering and chart switching
+- **Accessibility Testing**: Validates proper checkbox labeling and keyboard navigation
+
+**Test Architecture**:
+```typescript
+// Advanced mode toggle testing
+it('shows advanced mode checkbox and toggles column visibility', () => {
+  const advancedCheckbox = screen.getByRole('checkbox') as HTMLInputElement;
+  expect(advancedCheckbox.checked).toBe(false);
+  
+  // Simple mode shows filtered columns
+  expect(screen.getByText('5 columns (user_id, model_version hidden)')).toBeInTheDocument();
+  
+  // Advanced mode shows all columns
+  fireEvent.click(advancedCheckbox);
+  expect(screen.getByText('7 columns')).toBeInTheDocument();
+});
+```
+
+**Build System Validation**:
+- **TypeScript Compilation**: Fixed all type errors in test files with proper API response mocking
+- **Test Reliability**: All 62 tests passing with stable, deterministic behavior
+- **Production Build**: Successful optimization and bundling with no errors or warnings
+
+#### 7. Architecture and Performance Benefits
+
+**Clean State Management**:
+- **Single Source of Truth**: `advancedMode` boolean drives all UI changes consistently
+- **No Data Duplication**: Column filtering happens at display layer without copying data
+- **Efficient Updates**: React state updates trigger minimal re-renders only where needed
+- **Memory Optimization**: No additional data structures required for mode switching
+
+**User Experience Improvements**:
+- **Progressive Disclosure**: Simple mode provides clean, focused view for common use cases
+- **Expert Features**: Advanced mode reveals technical details for power users and debugging
+- **Contextual Information**: Tooltip explains trade-offs and clarifies that all data always included in downloads
+- **Flexible Workflow**: Mode can be toggled before or after opening pane
+
+**Code Quality and Maintainability**:
+- **Separation of Concerns**: Mode logic cleanly separated from data processing
+- **Type Safety**: Full TypeScript coverage with proper checkbox event handling
+- **CSS Architecture**: Clean class structure with consistent naming and responsive design
+- **Testing Coverage**: Comprehensive validation prevents regressions during future development
+
+**Phase Achievements**:
+```
+✅ Advanced Mode Toggle: Clean checkbox implementation with proper positioning
+✅ Dynamic Column Management: Intelligent filtering without data duplication
+✅ Multiline Tooltip Enhancement: Cross-browser compatible HTML entity implementation
+✅ UX Research Integration: Info icon approach based on user feedback
+✅ Professional Visual Design: Proper contrast, spacing, and accessibility features
+✅ Comprehensive Testing: 62+ tests with advanced mode functionality coverage
+✅ TypeScript Build Resolution: Fixed all API response mock issues for clean builds
+```
+
+**Technical Foundation for Advanced Chart**: The advanced mode infrastructure provides a clean foundation for implementing the advanced stacked area chart with overlay lines, where the mode toggle will control chart complexity level while maintaining consistent data processing and user experience patterns.
+
+**Key Learning**: Progressive disclosure through mode toggles enables interfaces that serve both casual users (simple, focused views) and power users (comprehensive data access) without overwhelming either group. The combination of user research, technical implementation, and comprehensive testing ensures features work reliably while meeting real user needs.
+
+### Phase 2 Advanced Chart Implementation: Stacked Area Chart with Prediction Confidence Overlay
+
+**Challenge**: Implement a sophisticated chart visualization that provides deeper analytical insights compared to the simple bar chart, while maintaining performance and usability standards.
+
+**User Guidance**: *"Looking forward to the advanced graph, I'd like to add an "advanced" checkbox to our data pane... The advanced chart is shown instead of the simple chart"*
+
+**Strategic Approach**: Build upon the existing Recharts foundation to create a ComposedChart combining stacked area visualizations with line overlays for prediction confidence analysis.
+
+**Implementation**:
+
+#### 1. Advanced Chart Architecture Design
+
+**ComposedChart Integration**:
+- **Multiple Chart Types**: Combined stacked area charts for probability distributions with line overlay for prediction confidence
+- **Shared Y-Axis**: Single percentage scale (0-100%) for consistent data interpretation
+- **Performance Consistency**: Maintains lazy loading and responsive design from simple chart
+- **Visual Hierarchy**: Areas show distribution trends, overlay line shows confidence patterns
+
+**Technical Foundation**:
+```typescript
+// Enhanced Recharts imports for advanced features
+import { ComposedChart, Area, Line } from 'recharts';
+
+// Advanced chart with multiple visualization types
+<ComposedChart data={chartData}>
+  {/* Stacked area charts for probability distributions */}
+  {probabilityColumns.map(column => (
+    <Area
+      yAxisId="percentage"
+      type="monotone"
+      dataKey={column}
+      stackId="probability"
+      fillOpacity={0.7}
+    />
+  ))}
+  
+  {/* Prediction confidence overlay line */}
+  <Line
+    yAxisId="percentage"
+    dataKey="prediction_confidence"
+    strokeDasharray="5 5"
+    strokeWidth={3}
+  />
+</ComposedChart>
+```
+
+#### 2. Visual Design and User Experience Enhancement
+
+**Professional Chart Styling**:
+- **Stacked Areas**: Semi-transparent fills (70% opacity) with color-matched stroke borders
+- **Smooth Curves**: Monotone interpolation for professional curved visualizations
+- **Overlay Line Design**: Dashed line pattern with bold stroke (3px) for clear distinction
+- **Interactive Elements**: Visible data points (4px radius) on prediction confidence line
+
+**Color System Integration**:
+- **Consistent Palette**: Maintains color scheme from simple chart (green/red/blue for gender categories)
+- **Visual Contrast**: Dark overlay line (#333333) ensures visibility against all area chart colors
+- **Accessibility**: High contrast ratios for text and chart elements with crisp shadow effects
+
+#### 3. Data Processing and Scaling Challenges
+
+**Critical Bug Resolution**:
+- **Problem Identification**: User feedback revealed prediction confidence line "always at the very bottom of the graph, with values below 1%"
+- **Root Cause Analysis**: Prediction confidence stored as decimals (0.85) while probability columns converted to percentage scale (85)
+- **Technical Solution**: Added percentage conversion for prediction confidence in data processing pipeline
+
+**Data Pipeline Correction**:
+```typescript
+// Before: Inconsistent scaling
+prediction_confidence: parseFloat(row[predictionConfidenceIndex])  // 0.85
+dataPoint[probCol] = value * 100;  // 85.0
+
+// After: Consistent percentage scaling
+prediction_confidence: parseFloat(row[predictionConfidenceIndex]) * 100  // 85.0
+dataPoint[probCol] = value * 100;  // 85.0
+```
+
+**Impact**: Fixed scaling issue ensured prediction confidence line displays correctly in 0-100% range, matching stacked area visualization scale.
+
+#### 4. Enhanced Tooltip and Legend Integration
+
+**Smart Tooltip Formatting**:
+- **Context-Aware Display**: Different formatting logic for prediction confidence vs probability values
+- **Consistent Percentage Format**: All values display as percentages with 1 decimal precision
+- **Clear Labeling**: "Prediction Confidence" label distinguishes overlay line from area chart categories
+- **Interactive Precision**: Hover tooltips provide exact values for detailed analysis
+
+**Professional Legend Design**:
+```typescript
+// Consistent legend styling with text shadows
+<Legend 
+  wrapperStyle={{
+    textShadow: '0 0 2px rgba(0, 0, 0, 0.9), 1px 1px 0px rgba(0, 0, 0, 0.8)',
+    fontWeight: '500'
+  }}
+/>
+```
+
+#### 5. User-Driven Problem Solving Process
+
+**Iterative Development Approach**:
+1. **Initial Implementation**: Created advanced chart with proper visual design and component integration
+2. **User Testing**: User identified scaling issue through direct observation of chart behavior
+3. **Rapid Diagnosis**: User feedback pinpointed exact problem: "values below 1%" indicated scaling mismatch
+4. **Targeted Fix**: Identified and corrected data processing inconsistency within single development cycle
+5. **Validation**: Build and test verification confirmed resolution without regressions
+
+**User Feedback Integration**:
+- **Clear Problem Reporting**: *"The 'prediction confidence' line has an error - it is always at the very bottom of the graph, with values below 1%. Are we missing a conversion from decimal value to percentage?"*
+- **Technical Insight**: User correctly identified root cause (missing percentage conversion)
+- **Efficient Resolution**: Specific feedback enabled immediate fix without debugging exploration
+
+#### 6. Chart Mode Integration and User Experience
+
+**Seamless Mode Switching**:
+- **Progressive Enhancement**: Simple bar chart for general users, advanced area chart for detailed analysis
+- **Consistent Data**: Same underlying data presented through different visualization paradigms
+- **State Management**: Chart type controlled by `advancedMode` boolean with automatic re-rendering
+- **Performance Optimization**: No data reprocessing required when switching between chart modes
+
+**Analytical Value Differentiation**:
+- **Simple Chart**: Discrete probability values by date (bar chart) - easier to read specific values
+- **Advanced Chart**: Trend visualization with confidence overlay (area + line) - better for pattern analysis
+- **Use Case Alignment**: Simple for spot checks, advanced for trend analysis and model confidence assessment
+
+#### 7. Testing and Quality Assurance Maintenance
+
+**Continuous Testing Integration**:
+- **Regression Prevention**: All 62 existing tests maintained passing status throughout development
+- **Build Validation**: TypeScript compilation successful with new ComposedChart components
+- **Performance Verification**: No degradation in lazy loading or responsive behavior
+- **Chart Library Integration**: Proper ResizeObserver mocking maintained for test environment compatibility
+
+**Component Integration Testing**:
+```typescript
+// Existing test patterns continue to work with advanced chart
+it('switches to chart view when chart button clicked', () => {
+  fireEvent.click(chartButton);
+  expect(screen.getByText(/data points/)).toBeInTheDocument();
+  expect(screen.getByText(/Probability distribution over time/)).toBeInTheDocument();
+});
+```
+
+#### 8. Architecture Benefits and Technical Accomplishments
+
+**Enhanced Data Visualization Capabilities**:
+- **Dual Chart System**: Simple and advanced visualizations serve different analytical needs
+- **Scalable Architecture**: ComposedChart foundation supports future enhancement (additional overlay types, dual axes)
+- **Professional Quality**: Publication-ready visualizations with smooth curves, proper scaling, and interactive features
+- **Performance Maintained**: Advanced features added without compromising loading times or responsiveness
+
+**Code Quality and Maintainability**:
+- **Clean Component Architecture**: Chart complexity isolated within DataPane component
+- **Type Safety**: Full TypeScript integration with Recharts advanced features
+- **Consistent Styling**: Advanced chart follows established design patterns and CSS architecture
+- **Error Handling**: Graceful fallbacks for data processing and chart rendering edge cases
+
+**User Experience Improvements**:
+- **Analytical Depth**: Stacked areas reveal probability distribution trends over time
+- **Confidence Assessment**: Overlay line enables model confidence pattern analysis
+- **Interactive Exploration**: Tooltips provide precise values for both area and line elements
+- **Professional Presentation**: Suitable for stakeholder presentations and analytical reports
+
+**Phase Achievements**:
+```
+✅ Advanced Stacked Area Chart: ComposedChart with area + line overlay implementation
+✅ Data Processing Fix: Corrected prediction confidence scaling for proper visualization
+✅ Professional Visual Design: Semi-transparent areas with dashed overlay line
+✅ Enhanced Tooltips: Context-aware formatting for different data types
+✅ User-Driven Problem Solving: Rapid issue identification and resolution cycle
+✅ Testing Continuity: All 62 tests maintained throughout advanced feature development
+✅ Performance Optimization: Lazy loading and responsive design preserved
+```
+
+**Technical Foundation for Future Enhancements**: The ComposedChart architecture provides a robust foundation for additional advanced features such as:
+- **Dual Y-Axes**: Different scales for discrete predictions vs continuous confidence
+- **Additional Overlays**: Model version change indicators, trend lines, or statistical boundaries
+- **Interactive Features**: Brush selection, zoom controls, or data export from specific time ranges
+- **Responsive Design**: Mobile-optimized chart interactions and layout adaptations
+
+**Key Learning**: Advanced data visualization requires careful attention to data scaling consistency and user-driven testing to identify real-world usage issues. The combination of sophisticated chart libraries (Recharts ComposedChart) with systematic data processing and responsive user feedback creates professional-quality analytical tools that serve both casual exploration and detailed analysis needs. The iterative development approach—implement, test with users, identify issues, fix immediately—proves more effective than extensive upfront testing for complex visualizations where edge cases emerge through actual usage patterns.

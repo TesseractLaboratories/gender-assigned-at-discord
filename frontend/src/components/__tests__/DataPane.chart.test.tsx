@@ -191,7 +191,7 @@ describe('DataPane Chart Functionality', () => {
 
   describe('Chart Data Preparation', () => {
     it('should correctly identify probability columns for gender data', () => {
-      const { container } = render(
+      render(
         <DataPane 
           csvContent={mockGenderCsvContent}
           selectedGroup="gender"

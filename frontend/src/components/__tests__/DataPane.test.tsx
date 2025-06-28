@@ -164,9 +164,17 @@ describe('DataPane Component', () => {
     );
     
     // Advanced checkbox should be visible even when collapsed
-    const advancedCheckbox = screen.getByLabelText('Advanced data mode');
+    const advancedCheckbox = screen.getByRole('checkbox') as HTMLInputElement;
     expect(advancedCheckbox).toBeInTheDocument();
-    expect(advancedCheckbox).not.toBeChecked();
+    expect(advancedCheckbox.checked).toBe(false);
+    
+    // Check tooltip is present on info icon
+    const infoIcon = document.querySelector('.data-pane__info-icon');
+    expect(infoIcon).toBeInTheDocument();
+    expect(infoIcon).toHaveTextContent('ℹ️');
+    expect(infoIcon).toHaveAttribute('title');
+    // Verify the title contains the key content
+    expect(infoIcon?.getAttribute('title')).toContain('Advanced mode displays additional chart information');
     
     // Expand the pane
     const toggleButton = screen.getByText(/▶ View gender Data/);
@@ -178,7 +186,7 @@ describe('DataPane Component', () => {
     
     // Toggle advanced mode
     fireEvent.click(advancedCheckbox);
-    expect(advancedCheckbox).toBeChecked();
+    expect(advancedCheckbox.checked).toBe(true);
     
     // In advanced mode, should show all 7 columns
     expect(screen.getByText('7 columns')).toBeInTheDocument();

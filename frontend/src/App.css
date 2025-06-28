@@ -350,6 +350,19 @@ header p {
   cursor: pointer;
 }
 
+.data-pane__info-icon {
+  font-size: 12px;
+  cursor: help;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+  margin-left: 4px;
+  white-space: pre-line;
+}
+
+.data-pane__info-icon:hover {
+  opacity: 1;
+}
+
 .data-pane__content {
   padding: 20px;
   background-color: var(--color-white);
