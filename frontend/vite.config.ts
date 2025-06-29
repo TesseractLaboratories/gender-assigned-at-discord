@@ -8,6 +8,11 @@ export default defineConfig({
   server: {
     host: '0.0.0.0', // Bind to all interfaces for WAN access
     port: 5173,      // Vite default port, accessed via Python proxy
+    allowedHosts: [
+      'localhost',
+      '127.0.0.1',
+      'wan.tesseractworkshop.com'
+    ],
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
