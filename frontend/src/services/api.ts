@@ -2,7 +2,7 @@
 // This is similar to creating a service class in Java - it encapsulates all API logic
 
 import axios from 'axios';
-import type { ApiResponse, GroupInfo } from '../types/api';
+import type { ApiResponse, GroupInfo, CsvData } from '../types/api';
 
 // Base API class - similar to a Java service with dependency injection
 class ApiService {
@@ -86,6 +86,27 @@ class ApiService {
             'Content-Type': 'multipart/form-data',
           },
           responseType: 'text', // Expecting CSV text response
+        }
+      );
+      return response.data;
+    }, 3, 1000, onRetry);
+  }
+
+  // Method to analyze predictions and return structured JSON data
+  // This is more network-friendly for large datasets than raw CSV
+  async analyzePredictionsAsJson(group: string, file: File, onRetry?: (attempt: number, maxRetries: number, delay: number) => void): Promise<ApiResponse<CsvData>> {
+    return this.retryWithBackoff(async () => {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await axios.post(
+        `${this.baseUrl}/analyze-json/${group}`,
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+          responseType: 'json', // Expecting JSON response
         }
       );
       return response.data;

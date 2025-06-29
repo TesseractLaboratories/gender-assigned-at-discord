@@ -2770,3 +2770,130 @@ await expect(errorPromise).rejects.toThrow('API Error');
 - **Code Quality Standards**: Address deprecations and maintain clean test suites
 
 **Phase Impact**: This network resilience work transformed the application from experiencing frequent WAN connection failures to providing a robust, production-ready user experience with transparent retry handling and industry-standard network optimization.
+
+## Phase 11: Holistic Backend Refactoring & Frontend CSV Generation
+
+### Objective: Replace Large HTTP Response Pattern with JSON API + Frontend CSV Generation
+
+**Context**: Despite network resilience improvements, large CSV responses (especially age predictions) still caused connection resets due to TCP proxy limitations with large HTTP responses over WAN connections.
+
+### Strategic Decision: Architectural Shift
+
+**User Insight**: *"for a robust and well-written API integration, what is the best strategy to handle this situation? One option could be that we call the JSON API endpoint to pull back usable data for our displays, and then convert it to CSV in the frontend on-demand if the user requests a download."*
+
+**Response**: Comprehensive analysis of 4 approaches with recommendation for frontend CSV generation as the optimal solution.
+
+### Implementation Strategy: Test-Driven Development + Holistic Refactoring
+
+#### Backend Architecture Refactoring
+**Impactful Design Prompt**: *"One last addition to our plan - we will now have a number of similar Java backend classes. Be mindful of how these can work together and potentially share use cases... determine a holistic approach to the classes and records used overall."*
+
+**Implementation**:
+1. **Eliminated Duplicate Processing**: Removed `CsvOutputRecord` intermediate class entirely
+2. **Unified Data Pipeline**: Single transformation path: `PredictionRecord` → `CsvData` → (CSV string | JSON response)
+3. **Enhanced Service Layer**: `CsvGenerationService` now uses `CsvData` as primary format
+4. **Dual API Endpoints**: 
+   - `/api/analyze-json/{group}` - New network-friendly JSON endpoint
+   - `/api/analyze/{group}` - Existing CSV endpoint (refactored to use unified pipeline)
+
+#### Frontend CSV Generation Implementation
+**Comprehensive Testing Strategy**: TDD approach with 15+ test scenarios covering:
+- RFC 4180 CSV escaping (commas, quotes, newlines)
+- UTF-8 BOM support for Excel compatibility  
+- Large dataset performance optimization
+- Edge cases and error handling
+
+**API Integration Enhancement**:
+- New `analyzePredictionsAsJson()` method with proper TypeScript typing
+- Updated `useApiState` hook to use JSON endpoint with structured `CsvData` caching
+- Enhanced `DataPane` component to work with structured data (no manual CSV parsing)
+
+#### Quality of Life Improvement
+**User Request**: *"Would it be easy to add a quality of life improvement that sorts all data by day_pt as early as possible after processing?"*
+
+**Implementation**: Added chronological sorting by `day_pt` in backend with test coverage - significant user experience improvement for temporal analysis.
+
+### Technical Achievements
+
+#### Backend Improvements
+```java
+// Before: Duplicate processing paths
+PredictionRecord → CsvOutputRecord → CSV string
+PredictionRecord → CsvOutputRecord → CsvData → JSON
+
+// After: Unified pipeline
+PredictionRecord → CsvData → (CSV string when needed | JSON response)
+```
+
+**Benefits**:
+- **Eliminated Code Duplication**: Single data processing pipeline
+- **Improved Performance**: No duplicate transformations
+- **Better Maintainability**: One place to modify data processing logic
+- **Data Consistency**: Both endpoints guaranteed to produce identical results
+
+#### Frontend Architecture Enhancement
+```typescript
+// Before: Manual CSV parsing and network issues
+csvContent: string → manual parsing → display + download
+
+// After: Structured data with frontend CSV generation  
+csvData: CsvData → display + client-side CSV conversion → download
+```
+
+**Benefits**:
+- **Network Reliability**: JSON responses resolve large HTTP transfer issues
+- **Better Performance**: No CSV parsing overhead, efficient caching
+- **Improved UX**: Instant CSV downloads, consistent data structure
+- **Type Safety**: Full TypeScript support for structured data
+
+#### Test Coverage Expansion
+**Backend**: Extended existing test suite with 10+ new comprehensive tests:
+- Unified pipeline validation
+- Cross-endpoint consistency verification
+- Chronological sorting validation
+- Edge case handling
+
+**Frontend**: Complete TDD implementation with 15+ test scenarios:
+- CSV conversion accuracy and RFC compliance
+- Performance testing with large datasets
+- Error handling and validation
+
+### Impact and Results
+
+#### Network Reliability Resolution
+- **Problem Eliminated**: Large age prediction files now transfer reliably over WAN
+- **Root Cause Addressed**: JSON responses avoid TCP proxy buffer limitations
+- **Performance Improvement**: Faster data transfer and processing
+
+#### User Experience Enhancements
+- **Chronological Data Ordering**: All data automatically sorted by date for better analysis
+- **Instant CSV Downloads**: No network requests needed for CSV generation
+- **Consistent Data Structure**: Improved caching and display performance
+
+#### Code Quality Improvements
+- **Reduced Complexity**: Fewer intermediate classes and processing steps
+- **Enhanced Maintainability**: Single source of truth for data transformation
+- **Better Testing**: Comprehensive coverage for both backend and frontend
+
+### Development Process Insights
+
+#### Holistic Design Thinking
+**Key Learning**: When adding new functionality, step back and evaluate how multiple components can work together more effectively rather than simply adding parallel implementations.
+
+#### TDD Excellence  
+**Approach**: Write comprehensive tests first, then implement functionality to satisfy all edge cases and requirements. This prevented regressions and ensured robust implementation.
+
+#### Strategic API Design
+**Decision Framework**: Analyzed multiple approaches (frontend CSV generation vs dual API strategy vs streaming) and selected optimal solution based on network reliability, maintainability, and performance criteria.
+
+#### Quality-Driven Development
+**User-Centric Improvements**: Simple quality of life features (chronological sorting) can have significant impact on user experience with minimal implementation effort.
+
+### Architecture Evolution Summary
+
+**Before**: Network-fragile large HTTP responses with duplicate backend processing
+**After**: Network-resilient JSON API with unified backend pipeline and frontend CSV generation
+
+This phase represents a fundamental architectural improvement that solved the core network reliability issue while simultaneously improving code quality, performance, and user experience. The holistic approach eliminated technical debt while delivering enhanced functionality.
+
+**Phase Impact**: Transformed the application from a network-limited system struggling with large data transfers to a robust, efficient architecture capable of handling large datasets reliably over any network condition while improving overall performance and maintainability.

@@ -75,11 +75,13 @@ public class AnalyticsController {
                 return clientError(String.format(AnalyticsConstants.NO_RECORDS_ERROR_TEMPLATE, group));
             }
             
-            String csvContent = csvGenerationService.generateCsv(filteredRecords);
+            // Use unified pipeline - generate CsvData then convert to CSV string
+            CsvData csvData = csvGenerationService.generateCsvData(filteredRecords, group);
+            String csvContent = csvGenerationService.convertCsvDataToCsvString(csvData);
             
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.TEXT_PLAIN);
-            String filename = group + AnalyticsConstants.CSV_EXTENSION;
+            String filename = csvData.getFilename();
             headers.setContentDispositionFormData("attachment", filename);
             
             return ResponseEntity.ok()

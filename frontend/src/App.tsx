@@ -22,7 +22,7 @@ function App() {
     loading,
     error,
     retryStatus,
-    csvContent,
+    csvData,
     handleFileSelect,
     handleGroupSelect,
     handleDownload,
@@ -98,7 +98,7 @@ function App() {
             
             {/* Data visualization pane - lazy loaded when expanded */}
             <DataPane
-              csvContent={csvContent}
+              csvData={csvData}
               selectedGroup={selectedGroup}
               fileName={selectedFile?.name}
             />

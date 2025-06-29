@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Button } from './Button';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ComposedChart, Area, Line } from 'recharts';
 import html2canvas from 'html2canvas';
+import type { CsvData } from '../types/api';
 
 interface DataPaneProps {
-  csvContent: string;
+  csvData: CsvData | null;
   selectedGroup: string;
   fileName?: string;
 }
@@ -12,7 +13,7 @@ interface DataPaneProps {
 // Collapsible data pane component for displaying CSV data and charts
 // Uses lazy rendering - content is only processed when pane is first opened
 export const DataPane: React.FC<DataPaneProps> = ({
-  csvContent,
+  csvData,
   selectedGroup,
   fileName
 }) => {
@@ -29,19 +30,14 @@ export const DataPane: React.FC<DataPaneProps> = ({
     setIsExpanded(!isExpanded);
   };
 
-  // Parse CSV content when needed (lazy parsing)
-  const parseCsvData = (): { headers: string[], rows: string[][] } => {
-    if (!csvContent) return { headers: [], rows: [] };
+  // Get CSV data directly (no parsing needed)
+  const getCsvData = (): { headers: string[], rows: string[][] } => {
+    if (!csvData) return { headers: [], rows: [] };
     
-    const lines = csvContent.trim().split('\n');
-    if (lines.length === 0) return { headers: [], rows: [] };
-    
-    const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
-    const rows = lines.slice(1).map(line => 
-      line.split(',').map(cell => cell.trim().replace(/"/g, ''))
-    );
-    
-    return { headers, rows };
+    return {
+      headers: csvData.headers,
+      rows: csvData.rows
+    };
   };
 
   // Check if a column should be displayed as percentage
@@ -121,7 +117,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
 
   // Prepare data for chart visualization
   const prepareChartData = () => {
-    const { headers, rows } = parseCsvData();
+    const { headers, rows } = getCsvData();
     
     if (headers.length === 0 || rows.length === 0) {
       return [];
@@ -183,7 +179,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
   };
 
   const renderTableView = () => {
-    const { headers, rows } = parseCsvData();
+    const { headers, rows } = getCsvData();
     
     if (headers.length === 0) {
       return <div className="data-pane__empty">No data available</div>;
@@ -293,7 +289,7 @@ export const DataPane: React.FC<DataPaneProps> = ({
     }
 
     // Get probability columns for the chart
-    const { headers } = parseCsvData();
+    const { headers } = getCsvData();
     const knownColumns = new Set(['day_pt', 'prediction', 'model_version', 'user_id', 'prediction_confidence']);
     const probabilityColumns = headers.filter(header => !knownColumns.has(header));
 

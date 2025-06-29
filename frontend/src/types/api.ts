@@ -15,6 +15,14 @@ export interface GroupInfo {
   totalRecords: number;
 }
 
+// CSV data structure for JSON API response (matches backend CsvData)
+export interface CsvData {
+  headers: string[];
+  rows: string[][];
+  filename: string;
+  totalRecords: number;
+}
+
 // Application state types
 export const AppState = {
   FILE_UPLOAD: 'FILE_UPLOAD',

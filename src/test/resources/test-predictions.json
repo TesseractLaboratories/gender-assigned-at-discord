@@ -1,0 +1,5 @@
+{"user_id": "123456789", "day_pt": "2023-01-15 00:00:00 UTC", "predicted_gender": "male", "probability": 0.75, "prob_male": 0.75, "prob_female": 0.25, "model_version": "2023-01-01T00:00:00.000000Z"}
+{"user_id": "123456789", "day_pt": "2023-01-10 00:00:00 UTC", "predicted_gender": "female", "probability": 0.82, "prob_male": 0.18, "prob_female": 0.82, "model_version": "2023-01-01T00:00:00.000000Z"}
+{"user_id": "123456789", "day_pt": "2023-01-20 00:00:00 UTC", "predicted_gender": "male", "probability": 0.68, "prob_male": 0.68, "prob_female": 0.32, "model_version": "2023-01-01T00:00:00.000000Z"}
+{"user_id": "987654321", "day_pt": "2023-01-12 00:00:00 UTC", "predicted_gender": "female", "probability": 0.91, "prob_male": 0.09, "prob_female": 0.91, "model_version": "2023-01-01T00:00:00.000000Z"}
+{"user_id": "555444333", "day_pt": "2023-01-18 00:00:00 UTC", "predicted_age": "25-34", "probability": 0.65, "prob_13_17": 0.05, "prob_18_24": 0.20, "prob_25_34": 0.65, "prob_35_over": 0.10, "model_version": "2023-01-01T00:00:00.000000Z"}

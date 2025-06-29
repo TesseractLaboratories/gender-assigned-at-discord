@@ -3,6 +3,7 @@ package com.analytics.discord.controller;
 import com.analytics.discord.config.TestSecurityConfig;
 import com.analytics.discord.model.GroupInfo;
 import com.analytics.discord.model.PredictionRecord;
+import com.analytics.discord.model.CsvData;
 import com.analytics.discord.service.CsvGenerationService;
 import com.analytics.discord.service.FileProcessingService;
 import com.analytics.discord.service.GroupDetectionService;
@@ -79,10 +80,17 @@ class AnalyticsControllerTest {
         List<PredictionRecord> allRecords = List.of(createMockRecord("gender"));
         List<PredictionRecord> filteredRecords = List.of(createMockRecord("gender"));
         String mockCsv = "day_pt,prediction,prediction_confidence,model_version,user_id\n2023-01-01,male,0.75,2023-01-01,123";
+        CsvData mockCsvData = new CsvData(
+            List.of("day_pt", "prediction", "prediction_confidence", "model_version", "user_id"),
+            List.of(List.of("2023-01-01", "male", "0.75", "2023-01-01", "123")),
+            "gender.csv",
+            1
+        );
         
         when(fileProcessingService.parseFile(any())).thenReturn(allRecords);
         when(fileProcessingService.filterByGroup(allRecords, "gender")).thenReturn(filteredRecords);
-        when(csvGenerationService.generateCsv(filteredRecords)).thenReturn(mockCsv);
+        when(csvGenerationService.generateCsvData(filteredRecords, "gender")).thenReturn(mockCsvData);
+        when(csvGenerationService.convertCsvDataToCsvString(mockCsvData)).thenReturn(mockCsv);
         
         mockMvc.perform(multipart("/api/analyze/gender").file(file))
                 .andExpect(status().isOk())

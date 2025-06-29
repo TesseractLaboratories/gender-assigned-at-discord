@@ -45,6 +45,7 @@ public class SecurityConfig {
                     .includeSubDomains(true)
                 )
                 .referrerPolicy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)
+                .and()
                 // HTTP response optimization for better network compatibility
                 .addHeaderWriter(new StaticHeadersWriter("Connection", "keep-alive"))
                 .addHeaderWriter(new StaticHeadersWriter("Cache-Control", "no-cache"))

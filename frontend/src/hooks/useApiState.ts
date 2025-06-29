@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { apiService } from '../services/api';
-import { AppState, type GroupInfo, type ApiResponse } from '../types/api';
+import { AppState, type GroupInfo, type ApiResponse, type CsvData } from '../types/api';
 import { MESSAGES } from '../constants/theme';
+import { downloadCsv } from '../utils/csvUtils';
 
 // Custom hook for API state management
 // This separates API logic from UI components (similar to service layer in Java)
@@ -14,8 +15,8 @@ export const useApiState = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
   const [retryStatus, setRetryStatus] = useState<string>('');
-  const [csvContent, setCsvContent] = useState<string>('');
-  const [csvCache, setCsvCache] = useState<Map<string, string>>(new Map());
+  const [csvData, setCsvData] = useState<CsvData | null>(null);
+  const [csvCache, setCsvCache] = useState<Map<string, CsvData>>(new Map());
 
   // Handle file selection and group detection
   const handleFileSelect = async (file: File) => {
@@ -54,9 +55,9 @@ export const useApiState = () => {
     setSelectedGroup(group);
     
     // Check cache first
-    const cachedCsv = csvCache.get(group);
-    if (cachedCsv) {
-      setCsvContent(cachedCsv);
+    const cachedCsvData = csvCache.get(group);
+    if (cachedCsvData) {
+      setCsvData(cachedCsvData);
       setCurrentState(AppState.COMPLETE);
       return;
     }
@@ -71,13 +72,20 @@ export const useApiState = () => {
     };
 
     try {
-      const csvResult = await apiService.analyzePredictions(group, selectedFile, handleRetry);
-      setCsvContent(csvResult);
+      // Use JSON endpoint for better network reliability
+      const response: ApiResponse<CsvData> = await apiService.analyzePredictionsAsJson(group, selectedFile, handleRetry);
       
-      // Cache the result
-      setCsvCache(prev => new Map(prev).set(group, csvResult));
-      
-      setCurrentState(AppState.COMPLETE);
+      if (response.success && response.body) {
+        setCsvData(response.body);
+        
+        // Cache the result
+        setCsvCache(prev => new Map(prev).set(group, response.body));
+        
+        setCurrentState(AppState.COMPLETE);
+      } else {
+        setError(response.messages?.join(', ') || 'Failed to analyze predictions');
+        setCurrentState(AppState.GROUP_SELECTION);
+      }
     } catch (err) {
       setError(MESSAGES.ANALYSIS_ERROR);
       setCurrentState(AppState.GROUP_SELECTION);
@@ -88,26 +96,19 @@ export const useApiState = () => {
     }
   };
 
-  // Handle CSV download
+  // Handle CSV download using frontend CSV generation
   const handleDownload = () => {
-    if (!csvContent || !selectedGroup) return;
+    if (!csvData || !selectedGroup) return;
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${selectedGroup}_predictions.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    // Use CSV utility to download the file
+    downloadCsv(csvData, `${selectedGroup}_predictions.csv`);
   };
 
   // Go back to group selection (preserves cache)
   const handleBackToGroups = () => {
     setCurrentState(AppState.GROUP_SELECTION);
     setSelectedGroup('');
-    setCsvContent('');
+    setCsvData(null);
     setError('');
   };
 
@@ -118,7 +119,7 @@ export const useApiState = () => {
     setGroupInfo(null);
     setSelectedGroup('');
     setError('');
-    setCsvContent('');
+    setCsvData(null);
     setCsvCache(new Map());
   };
 
@@ -137,7 +138,7 @@ export const useApiState = () => {
     loading,
     error,
     retryStatus,
-    csvContent,
+    csvData,
     
     // Actions
     handleFileSelect,

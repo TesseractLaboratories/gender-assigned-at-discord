@@ -12,27 +12,30 @@ This is a Java Spring Boot microservice that provides analytics for Discord user
 
 - **Models** (`com.analytics.discord.model`):
   - `PredictionRecord`: Parses JSON input with dynamic prediction fields (uses Lombok @Data)
-  - `CsvOutputRecord`: Output model with clean field names and dynamic probability map (uses Lombok @Data/@AllArgsConstructor)
+  - `CsvData`: **PRIMARY DATA FORMAT** - structured data model for both JSON API and CSV generation (uses Lombok @Data/@AllArgsConstructor)
   - `GroupInfo`: Response model for available prediction groups (uses Lombok @Data/@AllArgsConstructor)
 
 - **Services** (`com.analytics.discord.service`):
   - `FileProcessingService`: JSON line parsing and filtering by prediction group
   - `GroupDetectionService`: Extracts available prediction groups from data
-  - `CsvGenerationService`: Converts records to CSV with dynamic column generation
+  - `CsvGenerationService`: **UNIFIED PIPELINE** - uses CsvData as primary format, eliminates duplicate processing
 
 - **Controllers** (`com.analytics.discord.controller`):
   - `AnalyticsController`: REST endpoints for file upload and analysis
 
 ### Key Design Patterns
 
+- **Unified Data Pipeline**: Single transformation path `PredictionRecord` → `CsvData` → (CSV string | JSON response)
 - **Dynamic Field Mapping**: Uses Jackson JsonNode to handle variable prediction fields (`predicted_*`, `prob_*`)
 - **Field Name Transformation**: Maps JSON `probability` → CSV `prediction_confidence`, `predicted_*` → `prediction`
-- **Dynamic CSV Columns**: Automatically discovers and sorts probability columns for consistent output
+- **Chronological Data Ordering**: All data automatically sorted by `day_pt` for temporal analysis
+- **Network-Resilient Architecture**: JSON API + frontend CSV generation eliminates large HTTP response issues
 
 ## API Endpoints
 
 - `POST /api/groups` - Upload file to detect available prediction groups
-- `POST /api/analyze/{group}` - Generate CSV for specific prediction group
+- `POST /api/analyze-json/{group}` - **PREFERRED** - Generate structured JSON data for specific prediction group (network-friendly)
+- `POST /api/analyze/{group}` - Generate CSV for specific prediction group (uses unified pipeline)
 - `GET /api/health` - Health check endpoint
 
 ## Development Commands
@@ -71,11 +74,28 @@ Each line should contain a JSON object with:
 - `prob_<category>`: Individual category probabilities
 - `model_version`: Model version timestamp
 
-### CSV Output Structure
+### Data Output Structure
+
+**CsvData Format** (Primary):
+```json
+{
+  "headers": ["day_pt", "prediction", "prediction_confidence", "[sorted prob_ columns]", "model_version", "user_id"],
+  "rows": [["2023-01-01", "male", "0.75", "0.25", "0.75", "2023-01-01", "123"]],
+  "filename": "gender.csv", 
+  "totalRecords": 1
+}
+```
+
+**CSV Output Structure**: 
 Column order: `day_pt, prediction, prediction_confidence, [sorted prob_ columns], model_version, user_id`
+Data automatically sorted chronologically by `day_pt`
 
 ## Key Implementation Notes
 
+- **Unified Data Pipeline**: `CsvGenerationService.generateCsvData()` is the single source of truth for data processing
+- **Eliminated Intermediate Classes**: Removed `CsvOutputRecord` to reduce complexity and duplication
+- **Chronological Ordering**: All data automatically sorted by `day_pt` for consistent temporal analysis
+- **Network Optimization**: JSON API responses avoid large HTTP transfer issues over WAN
 - **Lombok Integration**: Uses Lombok annotations (@Data, @AllArgsConstructor, @NoArgsConstructor) to reduce boilerplate code in data models
 - **Apache Commons Integration**: Uses Commons Lang 3, Commons Collections 4, and Commons IO for improved utilities:
   - `StringUtils` for null-safe string operations and prefix removal
@@ -102,8 +122,10 @@ Column order: `day_pt, prediction, prediction_confidence, [sorted prob_ columns]
 
 ### State Management
 
-- **useApiState**: Custom hook managing API calls and response caching
-- CSV result caching prevents redundant API calls during navigation
+- **useApiState**: Custom hook managing API calls and response caching using structured `CsvData`
+- **Network-Resilient API**: Uses `/api/analyze-json/{group}` endpoint for improved WAN reliability
+- **Frontend CSV Generation**: `csvUtils.ts` provides RFC 4180 compliant CSV conversion with UTF-8 BOM support
+- Structured data caching prevents redundant API calls during navigation
 - Loading states and error handling throughout the application
 
 ### Data Visualization Features
