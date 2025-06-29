@@ -27,22 +27,36 @@ def handle_client(client_socket, client_addr):
     """Handle incoming client connection and proxy to WSL HTTP server"""
     print(f"[{time.strftime('%H:%M:%S')}] New connection from {client_addr[0]}:{client_addr[1]}")
     
+    # Enable keep-alive on client socket too
+    client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    client_socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    
     try:
         # Connect to WSL Vite HTTP server (SSL termination at proxy)
         wsl_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        wsl_socket.connect((WSL_HOST, PORT))
-        print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTP {WSL_HOST}:{PORT}")
         
-        # Forward data in both directions
+        # Enable TCP keep-alive to maintain connections
+        wsl_socket.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        
+        # Set TCP_NODELAY to reduce latency for small packets
+        wsl_socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        
+        wsl_socket.connect((WSL_HOST, PORT))
+        print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTP {WSL_HOST}:{PORT} (keep-alive enabled)")
+        
+        # Forward data in both directions with better error handling
         def forward_data(source, destination, direction):
             try:
                 while True:
-                    data = source.recv(4096)
+                    data = source.recv(8192)  # Larger buffer for better throughput
                     if not data:
+                        print(f"[{time.strftime('%H:%M:%S')}] {direction} connection closed by peer")
                         break
-                    destination.send(data)
+                    destination.sendall(data)  # Ensure all data is sent
+            except (ConnectionResetError, ConnectionAbortedError, OSError) as e:
+                print(f"[{time.strftime('%H:%M:%S')}] {direction} connection reset: {type(e).__name__}")
             except Exception as e:
-                print(f"[{time.strftime('%H:%M:%S')}] {direction} error: {e}")
+                print(f"[{time.strftime('%H:%M:%S')}] {direction} unexpected error: {e}")
             finally:
                 try:
                     source.close()
