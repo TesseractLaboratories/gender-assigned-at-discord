@@ -38,9 +38,20 @@ export const Help: React.FC<HelpProps> = ({ onClose }) => {
         </section>
 
         <section className="help__section">
+          <h2>Why does this data exist?</h2>
+          <p>
+            I mean probably not <em>great</em> reasons, it does feel more than a little bit sketchy. Probably for advertising and/or General Capitalism Purposes. I made graphs and charts because if they're gonna mine my data, I might as well also get some use out of it myself.
+          </p>
+          <p>
+            <strong>NOTE</strong> - using this tool doesn't make Discord store any more or any less data about you. It just uses the existing data they have so far.
+          </p>
+        </section>
+
+        <section className="help__section">
           <h2>My file doesn't have stuff in it?</h2>
           <p>
-            You probably asked Discord not to save your data at some point. Sorry and/or congratulations - you won't be able to dig in your analytics, because Discord didn't make them.
+            You probably asked Discord not to save your data at some point. Sorry and/or congratulations - you won't be able to dig in your analytics, because Discord didn't make them.<br />
+            (these settings are under "Data & Privacy" in the app if your file <em>does</em> have stuff and you don't want it to)
           </p>
         </section>
 

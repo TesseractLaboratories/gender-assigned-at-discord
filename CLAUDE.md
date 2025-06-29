@@ -53,12 +53,26 @@ mvn package
 
 # Run application
 mvn spring-boot:run
+
+# Run application as background process
+nohup mvn spring-boot:run > spring-boot.log 2>&1 &
+
+# Stop background process
+pkill -f "spring-boot:run"
+
+# Check if application is running
+ps aux | grep "[s]pring-boot"
+
+# Verify application health
+curl -s http://localhost:8080/api/health
 ```
 
 ### Running the Application
 - Application runs on port 8080
 - Maximum file upload size: 100MB
 - Supports both filtered and unfiltered prediction data files
+- Use background process mode for development to maintain terminal access
+- Logs are written to `spring-boot.log` when running in background
 
 ### Testing with Sample Data
 The repository includes `predictions.json` with sample data containing "gender" and "age" prediction groups.
