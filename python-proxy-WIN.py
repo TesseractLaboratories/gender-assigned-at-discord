@@ -88,10 +88,13 @@ def main():
     
     # Parse command line arguments
     parser = argparse.ArgumentParser(description='Python proxy server for WSL Vite')
-    parser.add_argument('--https', action='store_true', help='Use HTTPS mode (default: HTTP)')
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--http', action='store_true', help='Use HTTP mode')
+    group.add_argument('--https', action='store_true', help='Use HTTPS mode')
     args = parser.parse_args()
     
-    print(f"[DEBUG] Arguments parsed, HTTPS mode: {args.https}")
+    use_https = args.https
+    print(f"[DEBUG] Arguments parsed, HTTPS mode: {use_https}")
     
     # Create server socket
     print(f"[DEBUG] Creating server socket on port {PORT}")
@@ -101,7 +104,7 @@ def main():
     server.listen(5)
     print(f"[DEBUG] Server socket created and listening")
     
-    if args.https:
+    if use_https:
         # HTTPS mode - wrap with SSL
         print(f"[DEBUG] Setting up SSL context")
         ssl_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
@@ -120,15 +123,17 @@ def main():
         print(f"[OK] Python {protocol} Proxy Server listening on 0.0.0.0:{PORT}", flush=True)
         print(f"     Forwarding to WSL HTTP: {WSL_HOST}:{PORT}", flush=True)
         print(f"     External access: {url_protocol}://192.168.86.3:{PORT}", flush=True)
-        if args.https:
+        if use_https:
             print(f"     SSL termination: dev-certs/server.crt (self-signed)", flush=True)
         print(f"     Stop with Ctrl+C", flush=True)
         print(flush=True)
         
+        # Set socket timeout so accept() doesn't block forever
+        server.settimeout(1.0)  # 1 second timeout
+        
         print(f"[DEBUG] Entering main accept loop", flush=True)
         while True:
             try:
-                print(f"[DEBUG] Waiting for connection...", flush=True)
                 client_socket, client_addr = server.accept()
                 print(f"[DEBUG] Got connection from {client_addr}", flush=True)
                 
@@ -138,6 +143,9 @@ def main():
                 client_thread.start()
                 print(f"[DEBUG] Started thread for {client_addr}", flush=True)
                 
+            except socket.timeout:
+                # Timeout is normal - allows checking for Ctrl+C
+                continue
             except ssl.SSLError as e:
                 print(f"[WARNING] SSL connection failed: {e}", flush=True)
                 continue
