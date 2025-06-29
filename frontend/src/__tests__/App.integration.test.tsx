@@ -7,7 +7,8 @@ import { apiService } from '../services/api';
 vi.mock('../services/api', () => ({
   apiService: {
     detectGroups: vi.fn(),
-    analyzePredictions: vi.fn()
+    analyzePredictions: vi.fn(),
+    analyzePredictionsAsJson: vi.fn()
   }
 }));
 
@@ -18,13 +19,25 @@ const mockGroupInfo = {
   totalRecords: 166
 };
 
-const mockGenderCsv = `day_pt,prediction,prediction_confidence,male,female,non_binary_gender_expansive,model_version,user_id
-2024-01-01,male,0.85,0.85,0.10,0.05,1234567890,user1
-2024-01-02,female,0.75,0.20,0.75,0.05,1234567890,user2`;
+const mockGenderCsvData = {
+  headers: ['day_pt', 'prediction', 'prediction_confidence', 'male', 'female', 'non_binary_gender_expansive', 'model_version', 'user_id'],
+  rows: [
+    ['2024-01-01', 'male', '0.85', '0.85', '0.10', '0.05', '1234567890', 'user1'],
+    ['2024-01-02', 'female', '0.75', '0.20', '0.75', '0.05', '1234567890', 'user2']
+  ],
+  filename: 'gender.csv',
+  totalRecords: 2
+};
 
-const mockAgeCsv = `day_pt,prediction,prediction_confidence,13-17,18-24,25-34,35+,model_version,user_id
-2024-01-01,25-34,0.70,0.05,0.15,0.70,0.10,1234567890,user1
-2024-01-02,35+,0.80,0.02,0.08,0.10,0.80,1234567890,user2`;
+const mockAgeCsvData = {
+  headers: ['day_pt', 'prediction', 'prediction_confidence', '13-17', '18-24', '25-34', '35+', 'model_version', 'user_id'],
+  rows: [
+    ['2024-01-01', '25-34', '0.70', '0.05', '0.15', '0.70', '0.10', '1234567890', 'user1'],
+    ['2024-01-02', '35+', '0.80', '0.02', '0.08', '0.10', '0.80', '1234567890', 'user2']
+  ],
+  filename: 'age.csv',
+  totalRecords: 2
+};
 
 describe('App Integration Tests - Caching and Navigation', () => {
   beforeEach(() => {
@@ -43,10 +56,20 @@ describe('App Integration Tests - Caching and Navigation', () => {
 
   describe('Full Workflow with Caching', () => {
     it('should complete full workflow with caching functionality', async () => {
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
-      mockAnalyzePredictions
-        .mockResolvedValueOnce(mockGenderCsv)
-        .mockResolvedValueOnce(mockAgeCsv);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
+      mockAnalyzePredictionsAsJson
+        .mockResolvedValueOnce({
+          success: true,
+          body: mockGenderCsvData,
+          code: 200,
+          messages: []
+        })
+        .mockResolvedValueOnce({
+          success: true,
+          body: mockAgeCsvData,
+          code: 200,
+          messages: []
+        });
 
       render(<App />);
 
@@ -79,8 +102,8 @@ describe('App Integration Tests - Caching and Navigation', () => {
       expect(screen.getByText('← Back to Group Selection')).toBeInTheDocument();
 
       // Verify API was called once
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(1);
-      expect(mockAnalyzePredictions).toHaveBeenCalledWith('gender', mockFile, expect.any(Function));
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(1);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledWith('gender', mockFile, expect.any(Function));
 
       // Step 3: Go back to group selection
       const backButton = screen.getByText('← Back to Group Selection');
@@ -99,8 +122,8 @@ describe('App Integration Tests - Caching and Navigation', () => {
       });
 
       // Verify API was called for age
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(2);
-      expect(mockAnalyzePredictions).toHaveBeenCalledWith('age', mockFile, expect.any(Function));
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(2);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledWith('age', mockFile, expect.any(Function));
 
       // Step 5: Go back and select gender again (should use cache)
       const backButton2 = screen.getByText('← Back to Group Selection');
@@ -118,12 +141,17 @@ describe('App Integration Tests - Caching and Navigation', () => {
       });
 
       // Should still only have 2 API calls (cached result used)
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(2);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(2);
     });
 
     it('should reset cache when starting over', async () => {
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
-      mockAnalyzePredictions.mockResolvedValue(mockGenderCsv);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
+      mockAnalyzePredictionsAsJson.mockResolvedValue({
+        success: true,
+        body: mockGenderCsvData,
+        code: 200,
+        messages: []
+      });
 
       render(<App />);
 
@@ -142,7 +170,7 @@ describe('App Integration Tests - Caching and Navigation', () => {
         expect(screen.getByText('Analysis Complete!')).toBeInTheDocument();
       });
 
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(1);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(1);
 
       // Reset the app
       const resetButton = screen.getByText('🔄 Analyze Another File');
@@ -168,14 +196,19 @@ describe('App Integration Tests - Caching and Navigation', () => {
       });
 
       // Should have made a new API call (cache was cleared)
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(2);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(2);
     });
   });
 
   describe('Data Visualization Integration', () => {
     it('should integrate data pane with full workflow', async () => {
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
-      mockAnalyzePredictions.mockResolvedValue(mockGenderCsv);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
+      mockAnalyzePredictionsAsJson.mockResolvedValue({
+        success: true,
+        body: mockGenderCsvData,
+        code: 200,
+        messages: []
+      });
 
       render(<App />);
 
@@ -219,8 +252,13 @@ describe('App Integration Tests - Caching and Navigation', () => {
     });
 
     it('should preserve data pane state when navigating back', async () => {
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
-      mockAnalyzePredictions.mockResolvedValue(mockGenderCsv);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
+      mockAnalyzePredictionsAsJson.mockResolvedValue({
+        success: true,
+        body: mockGenderCsvData,
+        code: 200,
+        messages: []
+      });
 
       render(<App />);
 
@@ -266,8 +304,8 @@ describe('App Integration Tests - Caching and Navigation', () => {
 
   describe('Error Handling Integration', () => {
     it('should handle API errors gracefully in full workflow', async () => {
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
-      mockAnalyzePredictions.mockRejectedValue(new Error('API Error'));
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
+      mockAnalyzePredictionsAsJson.mockRejectedValue(new Error('API Error'));
 
       render(<App />);
 

@@ -1,23 +1,25 @@
-// App constants - similar to AnalyticsConstants in Java
-// Focuses on semantic values that are reused or have business meaning
+// App constants - migrated to use centralized design system
+// This file maintains backward compatibility while using the new design system
+
+import { DESIGN_SYSTEM } from './designSystem';
 
 export const THEME = {
   // Brand colors - these define our visual identity
   COLORS: {
     // Primary brand colors - complementing Tesseract Labs logo
-    BRAND_NAVY: '#000050',        // Tesseract logo blue - deep navy accent
-    PRIMARY_DARK: '#2c3e50',      // Dark blue-gray for backgrounds
-    PRIMARY_MEDIUM: '#34495e',    // Medium blue-gray for interactive elements
-    PRIMARY_LIGHT: '#7f8c8d',     // Light blue-gray for borders and subtle text
+    BRAND_NAVY: DESIGN_SYSTEM.colors.brand.navy,
+    PRIMARY_DARK: DESIGN_SYSTEM.colors.brand.primary,
+    PRIMARY_MEDIUM: DESIGN_SYSTEM.colors.brand.primaryMedium,
+    PRIMARY_LIGHT: DESIGN_SYSTEM.colors.brand.primaryLight,
     // Semantic colors
-    SUCCESS: '#28a745',
-    ERROR: '#dc3545',
-    WHITE: '#ffffff',
-    MEDIUM_GRAY: '#bdc3c7',
-    DARK_GRAY: '#666666',
+    SUCCESS: DESIGN_SYSTEM.colors.semantic.success,
+    ERROR: DESIGN_SYSTEM.colors.semantic.error,
+    WHITE: DESIGN_SYSTEM.colors.semantic.white,
+    MEDIUM_GRAY: DESIGN_SYSTEM.colors.semantic.mediumGray,
+    DARK_GRAY: DESIGN_SYSTEM.colors.semantic.darkGray,
     // Error alert styling
-    ERROR_BG: '#f8d7da',
-    ERROR_BORDER: '#f5c6cb'
+    ERROR_BG: DESIGN_SYSTEM.colors.alert.errorBg,
+    ERROR_BORDER: DESIGN_SYSTEM.colors.alert.errorBorder
   }
 } as const;
 

@@ -8,6 +8,7 @@ import { useApiState } from './hooks/useApiState';
 import { AppState } from './types/api';
 import { MESSAGES } from './constants/theme';
 import './App.css';
+import './styles/utilities.css';
 
 function App() {
   // Help page state

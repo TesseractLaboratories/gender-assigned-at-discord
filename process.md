@@ -3106,18 +3106,32 @@ Optimize frontend architecture through dependency reduction, component modulariz
 
 #### Phase 13d: Test Suite Updates
 
-**Challenge**: Refactored components required test updates
-- DataPane tests expected different component structure
-- API service mocks needed new `analyzePredictionsAsJson` method
-- Test data format changed from CSV strings to structured `CsvData`
+**Challenge**: Refactored components required extensive test updates
+- **DataPane Component Tests**: Expected different props (`csvContent` → `csvData`)
+- **API Service Mocks**: Missing `analyzePredictionsAsJson` method in test mocks
+- **Test Data Format**: Changed from CSV strings to structured `CsvData` objects
+- **Integration Tests**: Still failing due to incomplete mock updates
 
-**Solution**:
-- Updated all component tests to use new props structure
-- Fixed API service mocks to include missing methods
-- Converted test data to match new structured format
-- Maintained all existing test coverage and functionality
+**Specific Issues Encountered**:
+1. **Type Mismatches**: Tests provided CSV strings but components expected structured data
+2. **Mock Method Missing**: `vi.mocked(apiService.analyzePredictionsAsJson)` was undefined
+3. **Variable Name Duplication**: Accidental "AsJsonAsJson" naming during refactoring
+4. **Expectation Updates**: Tests checked for CSV string content instead of structured data objects
 
-**Results**: All tests passing with updated architecture
+**Solution Process**:
+- **Component Tests**: Updated all DataPane tests to use `csvData` prop with structured test data
+- **Mock Updates**: Added missing `analyzePredictionsAsJson` method to API service mocks
+- **Data Conversion**: Converted CSV string test data to `CsvData` format with headers/rows
+- **Expectation Fixes**: Changed test expectations from string comparisons to object equality
+- **Variable Cleanup**: Fixed doubled method names from search-and-replace errors
+
+**Results**: 
+- **Core Component Tests**: All passing (DataPane, FileUpload, individual component tests)
+- **Hook Tests**: All passing (useApiState, useChartData)
+- **Integration Tests**: Some still failing due to incomplete API mock updates in App-level tests
+- **Test Coverage**: Maintained full functionality coverage through updated test structure
+
+**Remaining Work**: Integration tests in `App.integration.test.tsx` still need API service mock updates to match new JSON endpoint architecture
 
 ### Technical Outcomes
 

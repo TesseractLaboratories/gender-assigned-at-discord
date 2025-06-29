@@ -1,54 +1,34 @@
 // Shared chart utilities and configurations
-// Centralizes chart styling, colors, and formatting logic
+// Now uses centralized design system for consistency
 
-// Chart color palette
+import { CHART_CONFIG, generateColor as designSystemGenerateColor } from '../constants/designSystem';
+
+// Chart color palette - migrated to design system
 export const CHART_COLORS = {
-  male: '#4CAF50',           // Green
-  female: '#F44336',         // Red  
-  non_binary_gender_expansive: '#2196F3',  // Blue
-  prediction_confidence: '#666666',
-  prediction_line: '#000000'
+  male: CHART_CONFIG.colors.male,
+  female: CHART_CONFIG.colors.female,
+  non_binary_gender_expansive: CHART_CONFIG.colors.nonBinaryGenderExpansive,
+  prediction_confidence: CHART_CONFIG.colors.predictionConfidence,
+  prediction_line: CHART_CONFIG.colors.predictionLine
 } as const;
 
-// Generate HSL color for unknown categories
-export const generateColor = (index: number): string => {
-  return `hsl(${index * 137.5}, 70%, 50%)`;
-};
+// Generate HSL color for unknown categories - re-exported from design system
+export const generateColor = designSystemGenerateColor;
 
-// Common chart margins
-export const CHART_MARGINS = {
-  top: 20,
-  right: 30,
-  left: 20,
-  bottom: 60
-} as const;
+// Common chart margins - migrated to design system
+export const CHART_MARGINS = CHART_CONFIG.margins;
 
-// Chart dimensions
-export const CHART_DIMENSIONS = {
-  height: 400,
-  width: '100%'
-} as const;
+// Chart dimensions - migrated to design system
+export const CHART_DIMENSIONS = CHART_CONFIG.dimensions;
 
-// Tooltip styling
-export const TOOLTIP_STYLE = {
-  backgroundColor: '#e8eaed',
-  border: '1px solid #7f8c8d',
-  borderRadius: '6px'
-} as const;
+// Tooltip styling - migrated to design system
+export const TOOLTIP_STYLE = CHART_CONFIG.tooltip;
 
-// Legend styling
-export const LEGEND_STYLE = {
-  textShadow: '0 1px 2px rgba(0, 0, 0, 0.4)',
-  fontWeight: '500'
-} as const;
+// Legend styling - migrated to design system
+export const LEGEND_STYLE = CHART_CONFIG.legend;
 
-// Axis configuration
-export const AXIS_CONFIG = {
-  fontSize: 12,
-  tickAngle: -45,
-  height: 80,
-  percentageTicks: [0, 20, 40, 60, 80, 100]
-} as const;
+// Axis configuration - migrated to design system
+export const AXIS_CONFIG = CHART_CONFIG.axis;
 
 // Known non-percentage columns
 export const KNOWN_COLUMNS = new Set([
