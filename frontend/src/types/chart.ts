@@ -67,9 +67,9 @@ export interface ProcessedChartData {
 // Chart color mapping types
 export type ChartColorKey = 'male' | 'female' | 'non_binary_gender_expansive' | 'prediction_confidence' | 'prediction_line';
 
-export interface ChartColorConfig {
+export type ChartColorConfig = {
   readonly [K in ChartColorKey]: string;
-}
+};
 
 // Chart dimensions and layout
 export interface ChartDimensions {

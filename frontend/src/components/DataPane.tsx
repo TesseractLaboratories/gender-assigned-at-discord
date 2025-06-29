@@ -26,6 +26,10 @@ export const DataPane: React.FC<DataPaneProps> = React.memo(({
 
   // Process chart data using custom hook with memoization
   const { chartData, probabilityColumns, headers, rows } = useChartData(csvData);
+  
+  // Convert readonly arrays to mutable for component props
+  const mutableHeaders = [...headers];
+  const mutableRows = rows.map(row => [...row]);
 
   // Handle expand/collapse with lazy initialization
   const handleToggleExpanded = () => {
@@ -86,8 +90,8 @@ export const DataPane: React.FC<DataPaneProps> = React.memo(({
         <div id="data-pane-content" className="data-pane__content">
           {viewMode === 'table' ? (
             <TableView
-              headers={headers}
-              rows={rows}
+              headers={mutableHeaders}
+              rows={mutableRows}
               advancedMode={advancedMode}
             />
           ) : (
@@ -95,7 +99,6 @@ export const DataPane: React.FC<DataPaneProps> = React.memo(({
               chartData={chartData}
               probabilityColumns={probabilityColumns}
               advancedMode={advancedMode}
-              selectedGroup={selectedGroup}
             />
           )}
         </div>

@@ -31,14 +31,12 @@ interface ChartContainerProps {
   chartData: ChartDataPoint[];
   probabilityColumns: string[];
   advancedMode: boolean;
-  selectedGroup: string;
 }
 
 export const ChartContainer: React.FC<ChartContainerProps> = React.memo(({
   chartData,
   probabilityColumns,
-  advancedMode,
-  selectedGroup
+  advancedMode
 }) => {
   if (chartData.length === 0) {
     return (

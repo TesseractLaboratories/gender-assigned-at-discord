@@ -4,13 +4,10 @@
 import axios from 'axios';
 import type { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
 import type { 
-  ApiResponse, 
   LegacyApiResponse, 
   GroupInfo, 
   CsvData, 
-  ApiError,
-  isSuccessResponse,
-  isErrorResponse 
+  ApiError
 } from '../types/api';
 
 // Enhanced API configuration types
@@ -60,10 +57,7 @@ class ApiService {
         }
         
         // Add common headers
-        config.headers = {
-          ...config.headers,
-          'Accept': 'application/json',
-        };
+        config.headers.set('Accept', 'application/json');
         
         return config;
       },
@@ -193,11 +187,9 @@ class ApiService {
   // Legacy retry method for backward compatibility
   private async legacyRetryWithBackoff<T>(
     operation: () => Promise<T>,
-    maxRetries: number = 2,
-    baseDelay: number = 500,
     onRetry?: RetryHandler
   ): Promise<T> {
-    // Wrap legacy operation for new retry logic
+    // Wrap legacy operation for new retry logic - retry config is handled by retryWithBackoff
     const wrappedOperation: ApiOperation<T> = async () => {
       const result = await operation();
       return { data: result } as AxiosResponse<T>;
@@ -257,7 +249,7 @@ class ApiService {
         }
       );
       return response.data;
-    }, this.config.maxRetries, this.config.baseDelay, onRetry);
+    }, onRetry);
   }
 
   // Enhanced method to analyze predictions and return structured JSON data

@@ -3791,3 +3791,195 @@ Development & Monitoring
 - **Maintenance Consideration**: Does it add sustainable value or complexity?
 
 **Phase Conclusion**: Successfully implemented high-value reliability and accessibility enhancements while avoiding over-engineering. Achieved targeted improvements in crash prevention, inclusive design, and performance consistency. Established context-aware enhancement methodology that prioritizes practical value over theoretical perfection. Demonstrated that thoughtful, minimal interventions can provide significant user experience improvements while maintaining excellent codebase quality.
+
+## Phase 17: Development Workflow Enhancement & TypeScript Resolution
+
+### Objective: Improve Developer Experience and Resolve Build Issues
+
+Following the successful Phase 16 enhancements, this phase addressed critical TypeScript build errors and significantly improved the development workflow through enhanced build tooling.
+
+### Challenge Discovery: TypeScript Build vs Test Environment Discrepancy
+
+**Initial Problem**: All 112 tests passed perfectly, yet production build (`npm run build`) failed with TypeScript errors.
+
+**Root Cause Analysis**: Different strictness levels between development environments:
+- **Test Environment**: Uses Vitest with runtime transpilation (more permissive)
+- **Build Environment**: Uses `tsc -b` for strict compile-time type checking
+- **Key Insight**: Runtime transpilation allows code to work while hiding type inconsistencies
+
+### TypeScript Error Resolution
+
+**Categories of Issues Identified**:
+1. **Critical Issues**: Type incompatibilities preventing production builds
+2. **Unused Code**: Import statements and variables causing strict compilation failures
+3. **Type Mismatches**: API response types and component prop inconsistencies
+
+#### **Issue 1: Unused Import Elimination**
+**Problem**: Modern TypeScript with `verbatimModuleSyntax` requires all imports to be used
+**Solution**: Systematic removal of unused type imports and variables
+
+```typescript
+// BEFORE: Unused imports causing build failures
+import type { ApiResponse, isSuccessResponse, isErrorResponse } from '../types/api';
+
+// AFTER: Only import what's actually used
+import type { LegacyApiResponse, GroupInfo, CsvData, ApiError } from '../types/api';
+```
+
+#### **Issue 2: Component Interface Simplification**
+**Problem**: `selectedGroup` parameter passed but never used in ChartContainer
+**Solution**: Remove unused parameter from interface and component
+
+```typescript
+// BEFORE: Unused parameter
+interface ChartContainerProps {
+  selectedGroup: string; // Never used
+}
+
+// AFTER: Clean interface
+interface ChartContainerProps {
+  chartData: ChartDataPoint[];
+  probabilityColumns: string[];
+  advancedMode: boolean;
+}
+```
+
+#### **Issue 3: API Response Type Alignment**
+**Problem**: Code expected `ApiResponse<T>` but API service returns `LegacyApiResponse<T>`
+**Solution**: Remove explicit type annotations, allow TypeScript inference
+
+```typescript
+// BEFORE: Type mismatch
+const response: ApiResponse<GroupInfo> = await apiService.detectGroups(file, handleRetry);
+
+// AFTER: Let TypeScript infer correct type
+const response = await apiService.detectGroups(file, handleRetry);
+```
+
+#### **Issue 4: Axios Headers Type Safety**
+**Problem**: Object assignment to AxiosHeaders causing type incompatibility
+**Solution**: Use proper AxiosHeaders methods
+
+```typescript
+// BEFORE: Type error with object assignment
+config.headers = { ...config.headers, 'Accept': 'application/json' };
+
+// AFTER: Use proper method
+config.headers.set('Accept', 'application/json');
+```
+
+#### **Issue 5: Readonly Array Handling**
+**Problem**: useChartData returns readonly arrays but components expect mutable arrays
+**Solution**: Convert readonly to mutable for component consumption
+
+```typescript
+// Convert readonly arrays to mutable for component props
+const mutableHeaders = [...headers];
+const mutableRows = rows.map(row => [...row]);
+```
+
+### Development Workflow Enhancement
+
+**Challenge**: `make build` command name confusion - users expected it to build, not run the application.
+
+**Solution**: Intuitive command restructuring following Docker Compose patterns:
+
+#### **New Command Structure**:
+- **`make up`**: Start full development environment (backend + frontend)
+- **`make down`**: Stop all running processes safely
+- **`make build`**: Build production artifacts without running (Maven + Vite)
+- **`make debug`**: Start with comprehensive debug output enabled
+- **`make status`**: Check running status with health checks
+- **`make logs`**: View backend logs in real-time
+- **`make clean`**: Clean all build artifacts and logs
+
+#### **Key Improvements**:
+1. **Intuitive Naming**: `up`/`down` follows established DevOps conventions
+2. **Clear Separation**: Development (`up`) vs Production (`build`) workflows
+3. **Safety First**: Robust process management with PID tracking
+4. **Developer Experience**: One-command startup with health verification
+
+### Implementation Results
+
+#### **Build Process Restoration**
+- **Before**: `npm run build` failed with 15+ TypeScript errors
+- **After**: Clean production build with optimized 803KB bundle
+- **Verification**: All 112 tests maintained 100% pass rate throughout fixes
+
+#### **Development Workflow Improvement**
+- **Enhanced Productivity**: Single `make up` command handles entire development environment
+- **Reduced Errors**: Clear command names prevent accidental production builds during development
+- **Robust Management**: PID-based process tracking prevents orphaned processes
+- **Documentation Alignment**: DEVELOPMENT.md and CLAUDE.md updated with new workflows
+
+#### **Quality Assurance Metrics**
+- **TypeScript Compliance**: Zero compilation errors in strict mode
+- **Test Coverage**: 112 tests, 100% pass rate maintained
+- **Build Artifacts**: Clean production JAR (backend) and optimized JS bundle (frontend)
+- **Development Experience**: Streamlined commands improve onboarding and daily workflow
+
+### Technical Architecture Impact
+
+**Enhanced Development Stack**:
+```
+Development Workflow
+├── make up (development environment)
+├── make build (production artifacts)
+├── make debug (troubleshooting)
+└── make down (cleanup)
+
+Type Safety Pipeline
+├── Runtime: Vitest (development testing)
+├── Compile-time: tsc -b (production validation)
+└── IDE: TypeScript LSP (development feedback)
+```
+
+**Maintainability Benefits**:
+- **Consistent Commands**: Standardized workflow across all environments
+- **Type Safety**: Production builds validate type correctness
+- **Process Safety**: Reliable process management prevents system issues
+- **Documentation Sync**: All guides updated with current best practices
+
+### Problem-Solving Methodology
+
+#### **Systematic Error Resolution**:
+1. **Environment Analysis**: Identified test vs build environment differences
+2. **Error Categorization**: Separated critical issues from cleanup opportunities
+3. **Progressive Fixing**: Addressed errors in dependency order
+4. **Verification**: Confirmed each fix maintained test coverage
+
+#### **User Experience Focus**:
+1. **Workflow Analysis**: Evaluated command naming confusion
+2. **Convention Adoption**: Applied established DevOps patterns (`up`/`down`)
+3. **Safety Implementation**: Added robust process management
+4. **Documentation Update**: Ensured all guides reflect new patterns
+
+### Development Efficiency Impact
+
+**Immediate Benefits**:
+- **Build Reliability**: Production builds now work consistently
+- **Command Clarity**: Intuitive naming reduces cognitive load
+- **Startup Speed**: Single command handles complex multi-service startup
+- **Error Prevention**: Process management prevents common development issues
+
+**Long-term Value**:
+- **Onboarding**: New developers can start with `make up` immediately
+- **CI/CD Ready**: `make build` creates deployment-ready artifacts
+- **Maintenance**: Clean TypeScript enables confident refactoring
+- **Knowledge Transfer**: Documented workflows support team scaling
+
+### Lessons Learned: Build vs Runtime Environments
+
+**Key Insights**:
+1. **Environment Parity**: Test and build environments may have different type strictness
+2. **Progressive Enhancement**: Fix type issues systematically to avoid cascading errors
+3. **Developer Experience**: Intuitive commands significantly improve daily workflow
+4. **Safety First**: Robust process management prevents difficult debugging sessions
+
+**Best Practices Established**:
+- **Type Validation**: Ensure production builds validate types, not just runtime tests
+- **Command Conventions**: Follow established DevOps patterns for consistency
+- **Process Management**: Use PID tracking for reliable service control
+- **Documentation Alignment**: Keep all guides synchronized with actual commands
+
+**Phase Conclusion**: Successfully resolved TypeScript build inconsistencies while dramatically improving the development workflow. Achieved production-ready build process and intuitive command structure that follows established DevOps conventions. Demonstrated that systematic problem-solving can address both technical debt and user experience simultaneously. The enhanced workflow now provides a solid foundation for continued development and easy team onboarding.

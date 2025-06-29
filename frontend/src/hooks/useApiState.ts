@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { apiService } from '../services/api';
-import { AppState, type GroupInfo, type ApiResponse, type CsvData } from '../types/api';
+import { AppState, type GroupInfo, type CsvData } from '../types/api';
 import { MESSAGES } from '../constants/theme';
 import { downloadCsv } from '../utils/csvUtils';
 
@@ -31,7 +31,7 @@ export const useApiState = () => {
     };
 
     try {
-      const response: ApiResponse<GroupInfo> = await apiService.detectGroups(file, handleRetry);
+      const response = await apiService.detectGroups(file, handleRetry);
       
       if (response.success && response.body) {
         setGroupInfo(response.body);
@@ -73,13 +73,13 @@ export const useApiState = () => {
 
     try {
       // Use JSON endpoint for better network reliability
-      const response: ApiResponse<CsvData> = await apiService.analyzePredictionsAsJson(group, selectedFile, handleRetry);
+      const response = await apiService.analyzePredictionsAsJson(group, selectedFile, handleRetry);
       
       if (response.success && response.body) {
         setCsvData(response.body);
         
         // Cache the result
-        setCsvCache(prev => new Map(prev).set(group, response.body));
+        setCsvCache(prev => new Map(prev).set(group, response.body!));
         
         setCurrentState(AppState.COMPLETE);
       } else {

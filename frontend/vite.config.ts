@@ -32,8 +32,6 @@ export default defineConfig({
           summary: false
         }
       ]
-    ],
-    // Reduce noise from unhandled rejections in retry logic tests
-    onUnhandledRejection: 'ignore'
+    ]
   }
 })

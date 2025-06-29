@@ -14,6 +14,7 @@ This is a Java Spring Boot microservice that provides analytics for Discord user
   - `PredictionRecord`: Parses JSON input with dynamic prediction fields (uses Lombok @Data)
   - `CsvData`: **PRIMARY DATA FORMAT** - structured data model for both JSON API and CSV generation (uses Lombok @Data/@AllArgsConstructor)
   - `GroupInfo`: Response model for available prediction groups (uses Lombok @Data/@AllArgsConstructor)
+  - `ApiResponseWrapper<T>`: **CONSISTENT API FORMAT** - wraps all API responses with success/error metadata (except raw CSV downloads)
 
 - **Services** (`com.analytics.discord.service`):
   - `FileProcessingService`: JSON line parsing and filtering by prediction group
@@ -33,14 +34,42 @@ This is a Java Spring Boot microservice that provides analytics for Discord user
 
 ## API Endpoints
 
-- `POST /api/groups` - Upload file to detect available prediction groups
-- `POST /api/analyze-json/{group}` - **PREFERRED** - Generate structured JSON data for specific prediction group (network-friendly)
-- `POST /api/analyze/{group}` - Generate CSV for specific prediction group (uses unified pipeline)
-- `GET /api/health` - Health check endpoint
+All endpoints return `ApiResponseWrapper<T>` format (except `/analyze/{group}` which returns raw CSV):
+
+- `POST /api/groups` - Upload file to detect available prediction groups → `ApiResponseWrapper<GroupInfo>`
+- `POST /api/analyze-json/{group}` - **PREFERRED** - Generate structured JSON data for specific prediction group (network-friendly) → `ApiResponseWrapper<CsvData>`
+- `POST /api/analyze/{group}` - Generate CSV for specific prediction group (raw CSV download, no wrapper)
+- `GET /api/health` - Health check endpoint → `ApiResponseWrapper<String>`
 
 ## Development Commands
 
-### Build and Test
+### Quick Start (Recommended)
+```bash
+# Start full application (backend + frontend)
+make up
+
+# Start with debug output
+make debug
+
+# Stop all processes
+make down
+
+# Build without running
+make build
+
+# Check status
+make status
+
+# View logs
+make logs
+
+# Clean up
+make clean
+```
+
+See `DEVELOPMENT.md` for detailed Make command documentation.
+
+### Manual Build and Test
 ```bash
 # Clean and compile
 mvn clean compile

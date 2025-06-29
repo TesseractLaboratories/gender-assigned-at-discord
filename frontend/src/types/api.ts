@@ -55,15 +55,15 @@ export function validateCsvData(csvData: unknown): csvData is ValidatedCsvData {
   
   const data = csvData as Record<string, unknown>;
   
-  return Array.isArray(data.headers) &&
-         Array.isArray(data.rows) &&
-         typeof data.filename === 'string' &&
+  if (!Array.isArray(data.headers) || !Array.isArray(data.rows)) return false;
+  
+  return typeof data.filename === 'string' &&
          typeof data.totalRecords === 'number' &&
-         data.headers.every(header => typeof header === 'string') &&
-         data.rows.every(row => 
+         data.headers.every((header: unknown) => typeof header === 'string') &&
+         data.rows.every((row: unknown) => 
            Array.isArray(row) && 
-           row.length === data.headers.length &&
-           row.every(cell => typeof cell === 'string')
+           row.length === (data.headers as unknown[]).length &&
+           row.every((cell: unknown) => typeof cell === 'string')
          );
 }
 
