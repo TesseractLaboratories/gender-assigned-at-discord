@@ -36,7 +36,7 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
             
-            // Security headers and HTTP response optimization
+            // Security headers - let Spring Boot handle HTTP optimization
             .headers(headers -> headers
                 .frameOptions().deny()
                 .contentTypeOptions().and()
@@ -45,10 +45,6 @@ public class SecurityConfig {
                     .includeSubDomains(true)
                 )
                 .referrerPolicy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)
-                .and()
-                // HTTP response optimization for better network compatibility
-                .addHeaderWriter(new StaticHeadersWriter("Connection", "keep-alive"))
-                .addHeaderWriter(new StaticHeadersWriter("Cache-Control", "no-cache"))
             )
             
             // Authorization rules - permissive for now, can be tightened later
@@ -81,6 +77,9 @@ public class SecurityConfig {
         
         // Allow credentials for future authentication
         configuration.setAllowCredentials(true);
+        
+        // Cache preflight requests for performance
+        configuration.setMaxAge(3600L); // 1 hour
         
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);

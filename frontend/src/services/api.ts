@@ -9,15 +9,15 @@ class ApiService {
   private baseUrl = '/api'; // Uses proxy configuration we set up
 
   constructor() {
-    // Configure axios defaults - similar to setting up RestTemplate in Spring
-    axios.defaults.timeout = 30000; // 30 second timeout
+    // Configure axios defaults - optimized for JSON endpoint reliability
+    axios.defaults.timeout = 20000; // 20 second timeout (reduced from 30s)
   }
 
-  // Exponential backoff retry logic with jitter
+  // Optimized retry logic - fewer retries due to improved network reliability
   private async retryWithBackoff<T>(
     operation: () => Promise<T>,
-    maxRetries: number = 3,
-    baseDelay: number = 1000,
+    maxRetries: number = 2,
+    baseDelay: number = 500,
     onRetry?: (attempt: number, maxRetries: number, delay: number) => void
   ): Promise<T> {
     let lastError: unknown;
@@ -33,8 +33,8 @@ class ApiService {
           break;
         }
         
-        // Calculate delay with exponential backoff and jitter
-        const delay = baseDelay * Math.pow(2, attempt);
+        // Calculate delay with exponential backoff and jitter (reduced delays)
+        const delay = baseDelay * Math.pow(1.5, attempt); // Gentler exponential backoff
         const jitter = Math.random() * 0.1 * delay; // 10% jitter
         const totalDelay = delay + jitter;
         
@@ -69,7 +69,7 @@ class ApiService {
         }
       );
       return response.data;
-    }, 3, 1000, onRetry);
+    }, 2, 500, onRetry);
   }
 
   // Method to analyze predictions and download CSV
@@ -89,7 +89,7 @@ class ApiService {
         }
       );
       return response.data;
-    }, 3, 1000, onRetry);
+    }, 2, 500, onRetry);
   }
 
   // Method to analyze predictions and return structured JSON data
@@ -110,7 +110,7 @@ class ApiService {
         }
       );
       return response.data;
-    }, 3, 1000, onRetry);
+    }, 2, 500, onRetry);
   }
 
   // Health check method

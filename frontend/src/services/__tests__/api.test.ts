@@ -322,7 +322,7 @@ describe('API Service', () => {
   describe('Service Initialization', () => {
     it('should configure axios timeout on initialization', () => {
       // The service is already initialized when imported, so we can check if defaults were set
-      expect(axios.defaults.timeout).toBe(30000);
+      expect(axios.defaults.timeout).toBe(20000); // Optimized from 30s to 20s
     });
   });
 });
