@@ -82,10 +82,13 @@ describe('csvUtils', () => {
       };
 
       const result = convertCsvDataToCsv(csvData);
-      const lines = result.split('\n');
-
-      expect(lines[1]).toBe('John,"123 Main St\nApt 4B"');
-      expect(lines[2]).toBe('Jane,"456 Oak Ave\nSuite 10"');
+      
+      // Check that the result contains properly quoted values with embedded newlines
+      expect(result).toContain('John,"123 Main St\nApt 4B"');
+      expect(result).toContain('Jane,"456 Oak Ave\nSuite 10"');
+      
+      // Verify the header is present
+      expect(result).toContain('name,address');
     });
 
     it('should handle empty values and null-like strings', () => {

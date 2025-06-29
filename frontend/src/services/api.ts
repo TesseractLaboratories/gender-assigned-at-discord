@@ -1,7 +1,8 @@
 // API service layer for backend integration
 // This is similar to creating a service class in Java - it encapsulates all API logic
 
-import axios, { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
+import axios from 'axios';
+import type { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
 import type { 
   ApiResponse, 
   LegacyApiResponse, 

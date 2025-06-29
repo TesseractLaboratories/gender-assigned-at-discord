@@ -1,19 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { DataPane } from '../DataPane';
-
-// Test data with different scenarios
-const mockGenderCsvContent = `day_pt,prediction,prediction_confidence,male,female,non_binary_gender_expansive,model_version,user_id
-2024-01-01,male,0.85,0.85,0.10,0.05,1234567890,user1
-2024-01-02,female,0.75,0.20,0.75,0.05,1234567890,user2
-2024-01-03,non_binary_gender_expansive,0.60,0.30,0.10,0.60,1234567890,user3`;
-
-const mockAgeCsvContent = `day_pt,prediction,prediction_confidence,13-17,18-24,25-34,35+,model_version,user_id
-2024-01-01,25-34,0.70,0.05,0.15,0.70,0.10,1234567890,user1
-2024-01-02,35+,0.80,0.02,0.08,0.10,0.80,1234567890,user2
-2024-01-03,18-24,0.65,0.10,0.65,0.20,0.05,1234567890,user3`;
-
-const mockEmptyCsvContent = '';
+import { createMockGenderCsvData, createMockAgeCsvData, createEmptyCsvData } from '../../utils/testHelpers';
 
 describe('DataPane Chart Functionality', () => {
   beforeEach(() => {
@@ -22,9 +10,11 @@ describe('DataPane Chart Functionality', () => {
 
   describe('Chart Data Processing', () => {
     it('should render chart view for gender data', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockGenderCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
@@ -37,14 +27,16 @@ describe('DataPane Chart Functionality', () => {
       fireEvent.click(chartButton);
       
       // Check for chart info
-      expect(screen.getByText(/data points/)).toBeInTheDocument();
+      expect(screen.getByText(/3 data points/)).toBeInTheDocument();
       expect(screen.getByText(/Probability distribution over time/)).toBeInTheDocument();
     });
 
     it('should render chart view for age data', () => {
+      const mockCsvData = createMockAgeCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockAgeCsvContent}
+          csvData={mockCsvData}
           selectedGroup="age"
           fileName="test.json"
         />
@@ -56,14 +48,16 @@ describe('DataPane Chart Functionality', () => {
       const chartButton = screen.getByText('📊 Chart');
       fireEvent.click(chartButton);
       
-      expect(screen.getByText(/data points/)).toBeInTheDocument();
+      expect(screen.getByText(/3 data points/)).toBeInTheDocument();
       expect(screen.getByText(/Probability distribution over time/)).toBeInTheDocument();
     });
 
     it('should handle empty data gracefully in chart view', () => {
+      const mockCsvData = createEmptyCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockEmptyCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
@@ -79,9 +73,11 @@ describe('DataPane Chart Functionality', () => {
     });
 
     it('should switch between table and chart views', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
       const { container } = render(
         <DataPane 
-          csvContent={mockGenderCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
@@ -98,7 +94,7 @@ describe('DataPane Chart Functionality', () => {
       const chartButton = screen.getByText('📊 Chart');
       fireEvent.click(chartButton);
       
-      expect(screen.getByText(/data points/)).toBeInTheDocument();
+      expect(screen.getByText(/3 data points/)).toBeInTheDocument();
       expect(container.querySelector('.data-pane__table')).not.toBeInTheDocument();
       
       // Switch back to table view
@@ -112,9 +108,11 @@ describe('DataPane Chart Functionality', () => {
 
   describe('Column Name Formatting for Charts', () => {
     it('should format gender column names correctly', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockGenderCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
@@ -130,9 +128,11 @@ describe('DataPane Chart Functionality', () => {
     });
 
     it('should format age range column names correctly', () => {
+      const mockCsvData = createMockAgeCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockAgeCsvContent}
+          csvData={mockCsvData}
           selectedGroup="age"
           fileName="test.json"
         />
@@ -151,9 +151,11 @@ describe('DataPane Chart Functionality', () => {
 
   describe('Percentage Formatting', () => {
     it('should format probability values as percentages in table view', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockGenderCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
@@ -163,15 +165,22 @@ describe('DataPane Chart Functionality', () => {
       fireEvent.click(toggleButton);
       
       // Check for percentage formatting (0.85 -> 85.00%)
-      expect(screen.getAllByText('85.00%')).toHaveLength(2); // prediction_confidence and male probability
-      expect(screen.getAllByText('75.00%')).toHaveLength(2); // prediction_confidence and female probability
+      // Note: prediction_confidence is not formatted as percentage (shows as 0.85)
+      expect(screen.getAllByText('85.00%')).toHaveLength(1); // male probability only
+      expect(screen.getAllByText('75.00%')).toHaveLength(1); // female probability only
       expect(screen.getAllByText('10.00%')).toHaveLength(2); // male and female probabilities in different rows
+      
+      // prediction_confidence column shows as decimal
+      expect(screen.getByText('0.85')).toBeInTheDocument(); // prediction_confidence value
+      expect(screen.getByText('0.75')).toBeInTheDocument(); // prediction_confidence value
     });
 
     it('should preserve non-percentage columns without formatting', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockGenderCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
@@ -191,9 +200,11 @@ describe('DataPane Chart Functionality', () => {
 
   describe('Chart Data Preparation', () => {
     it('should correctly identify probability columns for gender data', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockGenderCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
@@ -205,14 +216,16 @@ describe('DataPane Chart Functionality', () => {
       const chartButton = screen.getByText('📊 Chart');
       fireEvent.click(chartButton);
       
-      // Should show 3 data points
-      expect(screen.getByText('3 data points')).toBeInTheDocument();
+      // Chart should show data for gender probability columns
+      expect(screen.getByText(/3 data points/)).toBeInTheDocument();
     });
 
     it('should correctly identify probability columns for age data', () => {
+      const mockCsvData = createMockAgeCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockAgeCsvContent}
+          csvData={mockCsvData}
           selectedGroup="age"
           fileName="test.json"
         />
@@ -224,71 +237,116 @@ describe('DataPane Chart Functionality', () => {
       const chartButton = screen.getByText('📊 Chart');
       fireEvent.click(chartButton);
       
-      // Should show 3 data points for age data
-      expect(screen.getByText('3 data points')).toBeInTheDocument();
+      // Chart should show data for age probability columns
+      expect(screen.getByText(/3 data points/)).toBeInTheDocument();
     });
   });
 
-  describe('Lazy Rendering with Chart Views', () => {
-    it('should not render chart components until pane is opened', () => {
-      const { container } = render(
+  describe('Advanced Mode Chart Features', () => {
+    it('should show advanced chart features when advanced mode is enabled', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
+      render(
         <DataPane 
-          csvContent={mockGenderCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
       );
       
-      // Chart should not be rendered when collapsed
-      expect(container.querySelector('.data-pane__chart-container')).not.toBeInTheDocument();
-      expect(screen.queryByText(/data points/)).not.toBeInTheDocument();
-      
-      // Open the pane
       const toggleButton = screen.getByText(/▶ View gender Data/);
       fireEvent.click(toggleButton);
       
-      // Still should not show chart (starts in table view)
-      expect(container.querySelector('.data-pane__chart-container')).not.toBeInTheDocument();
+      // Enable advanced mode
+      const advancedCheckbox = screen.getByLabelText(/Advanced data mode/);
+      fireEvent.click(advancedCheckbox);
       
-      // Switch to chart view
       const chartButton = screen.getByText('📊 Chart');
       fireEvent.click(chartButton);
       
-      // Now chart should be rendered
-      expect(container.querySelector('.data-pane__chart-container')).toBeInTheDocument();
-      expect(screen.getByText(/data points/)).toBeInTheDocument();
+      // Advanced mode chart should show enhanced description
+      expect(screen.getByText(/Advanced stacked area chart with prediction confidence overlay/)).toBeInTheDocument();
+    });
+
+    it('should show simple chart in default mode', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
+      render(
+        <DataPane 
+          csvData={mockCsvData}
+          selectedGroup="gender"
+          fileName="test.json"
+        />
+      );
+      
+      const toggleButton = screen.getByText(/▶ View gender Data/);
+      fireEvent.click(toggleButton);
+      
+      const chartButton = screen.getByText('📊 Chart');
+      fireEvent.click(chartButton);
+      
+      // Simple mode chart should show basic description
+      expect(screen.getByText(/Simple stacked bar chart - Probability distribution over time/)).toBeInTheDocument();
     });
   });
 
   describe('View Mode State Management', () => {
     it('should maintain view mode state when toggling expanded', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
       render(
         <DataPane 
-          csvContent={mockGenderCsvContent}
+          csvData={mockCsvData}
           selectedGroup="gender"
           fileName="test.json"
         />
       );
       
-      // Open and switch to chart view
+      // Expand the pane
       const toggleButton = screen.getByText(/▶ View gender Data/);
       fireEvent.click(toggleButton);
       
+      // Switch to chart view
       const chartButton = screen.getByText('📊 Chart');
       fireEvent.click(chartButton);
       
-      expect(screen.getByText(/data points/)).toBeInTheDocument();
+      expect(screen.getByText(/3 data points/)).toBeInTheDocument();
       
-      // Collapse
+      // Collapse the pane
       const collapseButton = screen.getByText(/▼ View gender Data/);
       fireEvent.click(collapseButton);
       
-      // Re-expand
-      const reopenButton = screen.getByText(/▶ View gender Data/);
-      fireEvent.click(reopenButton);
+      // Re-expand the pane
+      const expandButton = screen.getByText(/▶ View gender Data/);
+      fireEvent.click(expandButton);
       
       // Should still be in chart view
-      expect(screen.getByText(/data points/)).toBeInTheDocument();
+      expect(screen.getByText(/3 data points/)).toBeInTheDocument();
+    });
+
+    it('should show export chart button only when in chart view', () => {
+      const mockCsvData = createMockGenderCsvData();
+      
+      render(
+        <DataPane 
+          csvData={mockCsvData}
+          selectedGroup="gender"
+          fileName="test.json"
+        />
+      );
+      
+      const toggleButton = screen.getByText(/▶ View gender Data/);
+      fireEvent.click(toggleButton);
+      
+      // In table view - export chart button should not be present
+      expect(screen.queryByText('📷 Export Chart')).not.toBeInTheDocument();
+      
+      // Switch to chart view
+      const chartButton = screen.getByText('📊 Chart');
+      fireEvent.click(chartButton);
+      
+      // Export button should now be available
+      expect(screen.getByText('📷 Export Chart')).toBeInTheDocument();
     });
   });
 });
