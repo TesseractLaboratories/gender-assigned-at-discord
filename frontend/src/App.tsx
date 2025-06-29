@@ -5,6 +5,7 @@ import { Alert } from './components/Alert';
 import { DataPane } from './components/DataPane';
 import { Help } from './components/Help';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { BackendStatus } from './components/BackendStatus';
 import { useApiState } from './hooks/useApiState';
 import { AppState } from './types/api';
 import { MESSAGES } from './constants/theme';
@@ -120,6 +121,7 @@ function App() {
   // JSX return - this is what gets rendered to the browser
   return (
     <ErrorBoundary>
+      <BackendStatus />
       <Button 
         variant="secondary" 
         size="small" 

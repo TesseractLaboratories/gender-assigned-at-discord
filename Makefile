@@ -53,19 +53,58 @@ debug:
 # Safely stop all processes
 down:
 	@echo "🛑 Stopping Discord Analytics Dashboard..."
+	@# First, try to stop via PID file if it exists
 	@if [ -f .backend.pid ]; then \
 		BACKEND_PID=$$(cat .backend.pid); \
 		if ps -p $$BACKEND_PID > /dev/null 2>&1; then \
-			echo "📦 Stopping backend process (PID: $$BACKEND_PID)..."; \
+			echo "📦 Stopping backend process via PID file (PID: $$BACKEND_PID)..."; \
 			kill $$BACKEND_PID; \
 			timeout 10 bash -c "while ps -p $$BACKEND_PID > /dev/null 2>&1; do sleep 1; done" || kill -9 $$BACKEND_PID; \
-			echo "✅ Backend stopped"; \
+			echo "✅ Backend stopped via PID file"; \
 		else \
-			echo "ℹ️  Backend process not running"; \
+			echo "ℹ️  Backend PID file references dead process"; \
 		fi; \
 		rm -f .backend.pid; \
 	else \
 		echo "ℹ️  No backend PID file found"; \
+	fi
+	@# Then, check for orphaned Spring Boot processes for this project
+	@SPRING_PIDS=$$(ps aux | grep -E "spring-boot:run.*gender-assigned-at-discord|DiscordAnalyticsApplication" | grep -v grep | awk '{print $$2}' || true); \
+	if [ -n "$$SPRING_PIDS" ]; then \
+		echo "⚠️  Found additional Spring Boot processes that may belong to this project:"; \
+		ps aux | grep -E "spring-boot:run.*gender-assigned-at-discord|DiscordAnalyticsApplication" | grep -v grep | while read user pid cpu mem vsz rss tty stat start time cmd; do \
+			echo "  PID: $$pid, User: $$user, Command: $${cmd##*/}"; \
+		done; \
+		echo ""; \
+		echo "These processes match the project path or main class name, suggesting they are"; \
+		echo "orphaned backend processes from this project that weren't tracked by make."; \
+		echo ""; \
+		echo -n "Kill these processes? [y/N]: "; \
+		read -r REPLY; \
+		if [ "$$REPLY" = "y" ] || [ "$$REPLY" = "Y" ]; then \
+			for PID in $$SPRING_PIDS; do \
+				echo "  Stopping PID $$PID..."; \
+				kill $$PID 2>/dev/null || true; \
+			done; \
+			sleep 3; \
+			REMAINING=$$(ps aux | grep -E "spring-boot:run.*gender-assigned-at-discord|DiscordAnalyticsApplication" | grep -v grep | awk '{print $$2}' || true); \
+			if [ -n "$$REMAINING" ]; then \
+				echo "  Some processes didn't stop gracefully. Force-kill them? [y/N]: "; \
+				read -r FORCE_REPLY; \
+				if [ "$$FORCE_REPLY" = "y" ] || [ "$$FORCE_REPLY" = "Y" ]; then \
+					for PID in $$REMAINING; do kill -9 $$PID 2>/dev/null || true; done; \
+					echo "✅ All processes force-killed"; \
+				else \
+					echo "⚠️  Some processes may still be running"; \
+				fi; \
+			else \
+				echo "✅ All Spring Boot processes stopped"; \
+			fi; \
+		else \
+			echo "ℹ️  Skipping additional process cleanup"; \
+		fi; \
+	else \
+		echo "ℹ️  No additional Spring Boot processes found"; \
 	fi
 	@echo "🎨 Checking for frontend processes..."
 	@VITE_PIDS=$$(pgrep -f "npm run dev\|vite.*dev" 2>/dev/null || true); \
@@ -98,14 +137,21 @@ status:
 	@if [ -f .backend.pid ]; then \
 		BACKEND_PID=$$(cat .backend.pid); \
 		if ps -p $$BACKEND_PID > /dev/null 2>&1; then \
-			echo "✅ Running (PID: $$BACKEND_PID)"; \
+			echo "✅ Running (PID: $$BACKEND_PID - tracked by make)"; \
 			curl -s http://localhost:8080/api/health > /dev/null 2>&1 && echo "  Health check: ✅ Healthy" || echo "  Health check: ❌ Unhealthy"; \
 		else \
 			echo "❌ Not running (stale PID file)"; \
 			rm -f .backend.pid; \
 		fi; \
 	else \
-		echo "❌ Not running"; \
+		SPRING_PIDS=$$(ps aux | grep -E "spring-boot:run.*gender-assigned-at-discord|DiscordAnalyticsApplication" | grep -v grep | awk '{print $$2}' || true); \
+		if [ -n "$$SPRING_PIDS" ]; then \
+			echo "⚠️  Running but not tracked by make (PID: $$SPRING_PIDS)"; \
+			curl -s http://localhost:8080/api/health > /dev/null 2>&1 && echo "  Health check: ✅ Healthy" || echo "  Health check: ❌ Unhealthy"; \
+			echo "  Note: Process was likely started manually. Use 'make down' to stop it."; \
+		else \
+			echo "❌ Not running"; \
+		fi; \
 	fi
 	@echo -n "Frontend (Vite): "
 	@VITE_PIDS=$$(pgrep -f "npm run dev\|vite.*dev" 2>/dev/null || true); \
