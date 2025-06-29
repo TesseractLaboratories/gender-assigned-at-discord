@@ -46,6 +46,8 @@ export const DataPane: React.FC<DataPaneProps> = React.memo(({
             size="medium"
             onClick={handleToggleExpanded}
             className="data-pane__toggle"
+            aria-expanded={isExpanded}
+            aria-controls="data-pane-content"
           >
             {isExpanded ? '▼' : '▶'} View {selectedGroup} Data
             {fileName && <span className="data-pane__filename">({fileName})</span>}
@@ -81,7 +83,7 @@ export const DataPane: React.FC<DataPaneProps> = React.memo(({
 
       {/* Collapsible content - only rendered after first open */}
       {isExpanded && hasBeenOpened && (
-        <div className="data-pane__content">
+        <div id="data-pane-content" className="data-pane__content">
           {viewMode === 'table' ? (
             <TableView
               headers={headers}

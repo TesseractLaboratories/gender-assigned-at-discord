@@ -48,11 +48,14 @@ export const ChartControls: React.FC<ChartControlsProps> = React.memo(({
   };
 
   return (
-    <div className="data-pane__controls">
+    <div className="data-pane__controls" role="tablist" aria-label="Data view controls">
       <Button
         variant={viewMode === 'table' ? 'primary' : 'secondary'}
         size="small"
         onClick={() => onViewModeChange('table')}
+        role="tab"
+        aria-selected={viewMode === 'table'}
+        aria-label="Switch to table view"
       >
         📋 Table
       </Button>
@@ -60,6 +63,9 @@ export const ChartControls: React.FC<ChartControlsProps> = React.memo(({
         variant={viewMode === 'chart' ? 'primary' : 'secondary'}
         size="small"
         onClick={() => onViewModeChange('chart')}
+        role="tab"
+        aria-selected={viewMode === 'chart'}
+        aria-label="Switch to chart view"
       >
         📊 Chart
       </Button>
@@ -68,6 +74,7 @@ export const ChartControls: React.FC<ChartControlsProps> = React.memo(({
           variant="secondary"
           size="small"
           onClick={exportChartAsPNG}
+          aria-label="Export chart as PNG image"
         >
           📷 Export Chart
         </Button>

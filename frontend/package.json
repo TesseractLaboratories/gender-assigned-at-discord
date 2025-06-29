@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:analyze": "npm run build && echo 'Bundle analysis:' && ls -lh dist/assets/",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest"

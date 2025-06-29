@@ -13,7 +13,7 @@ interface AlertProps {
 
 // Reusable Alert component - consolidates all alert styling and behavior
 // This eliminates duplicate alert styles scattered across the codebase
-export const Alert: React.FC<AlertProps> = ({
+export const Alert: React.FC<AlertProps> = React.memo(({
   variant,
   children,
   className = '',
@@ -45,4 +45,4 @@ export const Alert: React.FC<AlertProps> = ({
       )}
     </div>
   );
-};
+});

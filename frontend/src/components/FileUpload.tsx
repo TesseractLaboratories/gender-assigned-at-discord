@@ -42,6 +42,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         {...fileInputProps}
         ref={fileInputRef}
         disabled={disabled}
+        aria-label="Upload Discord prediction data file"
+        aria-describedby="file-upload-description"
       />
       
       {/* Drag and drop area */}
@@ -52,6 +54,15 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         onClick={handleClick}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-label="Click to select file or drag and drop file here"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleClick();
+          }
+        }}
         style={{
           border: `2px dashed ${THEME.COLORS.PRIMARY_LIGHT}`,
           borderRadius: '8px',
@@ -77,7 +88,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
               <p style={{ fontSize: '18px', marginBottom: '10px', color: THEME.COLORS.WHITE, fontWeight: '500' }}>
                 {MESSAGES.FILE_DROP_INSTRUCTION}
               </p>
-              <p style={{ color: THEME.COLORS.MEDIUM_GRAY, fontSize: '14px' }}>
+              <p id="file-upload-description" style={{ color: THEME.COLORS.MEDIUM_GRAY, fontSize: '14px' }}>
                 {MESSAGES.FILE_SIZE_INFO(maxSize)}
               </p>
             </div>

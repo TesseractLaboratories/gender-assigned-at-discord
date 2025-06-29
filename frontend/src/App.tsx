@@ -4,6 +4,7 @@ import { Button } from './components/Button';
 import { Alert } from './components/Alert';
 import { DataPane } from './components/DataPane';
 import { Help } from './components/Help';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { useApiState } from './hooks/useApiState';
 import { AppState } from './types/api';
 import { MESSAGES } from './constants/theme';
@@ -118,7 +119,7 @@ function App() {
 
   // JSX return - this is what gets rendered to the browser
   return (
-    <>
+    <ErrorBoundary>
       <Button 
         variant="secondary" 
         size="small" 
@@ -141,29 +142,29 @@ function App() {
           <p>Upload and analyze Discord user prediction data</p>
         </header>
 
-      <main>
-        {error && (
-          <Alert variant="error" onClose={clearError}>
-            {error}
-          </Alert>
+        <main>
+          {error && (
+            <Alert variant="error" onClose={clearError}>
+              {error}
+            </Alert>
+          )}
+
+          {retryStatus && (
+            <Alert variant="warning">
+              {retryStatus}
+            </Alert>
+          )}
+
+          {renderCurrentStep()}
+        </main>
+
+        {loading && (
+          <div className="loading-overlay">
+            Loading...
+          </div>
         )}
-
-        {retryStatus && (
-          <Alert variant="warning">
-            {retryStatus}
-          </Alert>
-        )}
-
-        {renderCurrentStep()}
-      </main>
-
-      {loading && (
-        <div className="loading-overlay">
-          Loading...
-        </div>
-      )}
       </div>
-    </>
+    </ErrorBoundary>
   );
 }
 
