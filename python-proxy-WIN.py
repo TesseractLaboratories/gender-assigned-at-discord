@@ -12,21 +12,14 @@ WSL_HOST = '172.25.83.89'
 PORT = 5173  # Standard Vite port used for both proxy and WSL
 
 def handle_client(client_socket, client_addr):
-    """Handle incoming HTTPS client connection and proxy to WSL HTTPS server"""
-    print(f"[{time.strftime('%H:%M:%S')}] New HTTPS connection from {client_addr[0]}:{client_addr[1]}")
+    """Handle incoming client connection and proxy to WSL HTTP server"""
+    print(f"[{time.strftime('%H:%M:%S')}] New connection from {client_addr[0]}:{client_addr[1]}")
     
     try:
-        # Create SSL context for WSL connection
-        ssl_context = ssl.create_default_context()
-        ssl_context.check_hostname = False
-        ssl_context.verify_mode = ssl.CERT_NONE  # Accept self-signed certificate
-        ssl_context.set_ciphers('DEFAULT@SECLEVEL=1')  # Lower security level for self-signed certs
-        
-        # Connect to WSL Vite HTTPS server
+        # Connect to WSL Vite HTTP server (SSL termination at proxy)
         wsl_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        wsl_ssl_socket = ssl_context.wrap_socket(wsl_socket)
-        wsl_ssl_socket.connect((WSL_HOST, PORT))
-        print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTPS {WSL_HOST}:{PORT}")
+        wsl_socket.connect((WSL_HOST, PORT))
+        print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTP {WSL_HOST}:{PORT}")
         
         # Forward data in both directions
         def forward_data(source, destination, direction):
@@ -49,8 +42,8 @@ def handle_client(client_socket, client_addr):
                     pass
         
         # Start forwarding threads
-        client_to_wsl = threading.Thread(target=forward_data, args=(client_socket, wsl_ssl_socket, "Client->WSL"))
-        wsl_to_client = threading.Thread(target=forward_data, args=(wsl_ssl_socket, client_socket, "WSL->Client"))
+        client_to_wsl = threading.Thread(target=forward_data, args=(client_socket, wsl_socket, "Client->WSL"))
+        wsl_to_client = threading.Thread(target=forward_data, args=(wsl_socket, client_socket, "WSL->Client"))
         
         client_to_wsl.daemon = True
         wsl_to_client.daemon = True
@@ -89,9 +82,9 @@ def main():
         ssl_server = ssl_context.wrap_socket(server, server_side=True)
         
         print(f"[OK] Python HTTPS Proxy Server listening on 0.0.0.0:{PORT}")
-        print(f"     Forwarding to WSL HTTPS: {WSL_HOST}:{PORT}")
+        print(f"     Forwarding to WSL HTTP: {WSL_HOST}:{PORT}")
         print(f"     External access: https://192.168.86.3:{PORT}")
-        print(f"     Certificate: dev-certs/server.crt (self-signed)")
+        print(f"     SSL termination: dev-certs/server.crt (self-signed)")
         print(f"     Stop with Ctrl+C")
         print()
         
