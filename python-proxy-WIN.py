@@ -1,17 +1,27 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3 -u
 """
 Configurable Python proxy server that forwards requests to WSL Vite server
 Run this on Windows to proxy external traffic to WSL
 Supports both HTTP and HTTPS modes via --https flag
 """
+
+# Test if script even starts
+print("SCRIPT STARTING", flush=True)
+
 import argparse
+import signal
 import socket
 import ssl
+import sys
 import threading
 import time
 
+print("IMPORTS COMPLETE", flush=True)
+
 WSL_HOST = '172.25.83.89'
 PORT = 5173  # Standard Vite port used for both proxy and WSL
+
+print("CONSTANTS SET", flush=True)
 
 def handle_client(client_socket, client_addr):
     """Handle incoming client connection and proxy to WSL HTTP server"""
@@ -66,54 +76,73 @@ def handle_client(client_socket, client_addr):
             pass
         print(f"[{time.strftime('%H:%M:%S')}] Connection from {client_addr[0]}:{client_addr[1]} closed")
 
+def signal_handler(sig, frame):
+    """Handle Ctrl+C gracefully"""
+    print("\n[STOP] Received interrupt signal, shutting down...")
+    sys.exit(0)
+
 def main():
     """Main proxy server"""
+    # Set up signal handler for graceful shutdown
+    signal.signal(signal.SIGINT, signal_handler)
+    
     # Parse command line arguments
     parser = argparse.ArgumentParser(description='Python proxy server for WSL Vite')
     parser.add_argument('--https', action='store_true', help='Use HTTPS mode (default: HTTP)')
     args = parser.parse_args()
     
+    print(f"[DEBUG] Arguments parsed, HTTPS mode: {args.https}")
+    
     # Create server socket
+    print(f"[DEBUG] Creating server socket on port {PORT}")
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server.bind(('0.0.0.0', PORT))
     server.listen(5)
+    print(f"[DEBUG] Server socket created and listening")
     
     if args.https:
         # HTTPS mode - wrap with SSL
+        print(f"[DEBUG] Setting up SSL context")
         ssl_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         ssl_context.load_cert_chain('dev-certs/server.crt', 'dev-certs/server.key')
         server = ssl_context.wrap_socket(server, server_side=True)
         protocol = "HTTPS"
         url_protocol = "https"
+        print(f"[DEBUG] SSL context applied")
     else:
         # HTTP mode - plain socket
         protocol = "HTTP"
         url_protocol = "http"
+        print(f"[DEBUG] Using plain HTTP socket")
     
     try:
-        print(f"[OK] Python {protocol} Proxy Server listening on 0.0.0.0:{PORT}")
-        print(f"     Forwarding to WSL HTTP: {WSL_HOST}:{PORT}")
-        print(f"     External access: {url_protocol}://192.168.86.3:{PORT}")
+        print(f"[OK] Python {protocol} Proxy Server listening on 0.0.0.0:{PORT}", flush=True)
+        print(f"     Forwarding to WSL HTTP: {WSL_HOST}:{PORT}", flush=True)
+        print(f"     External access: {url_protocol}://192.168.86.3:{PORT}", flush=True)
         if args.https:
-            print(f"     SSL termination: dev-certs/server.crt (self-signed)")
-        print(f"     Stop with Ctrl+C")
-        print()
+            print(f"     SSL termination: dev-certs/server.crt (self-signed)", flush=True)
+        print(f"     Stop with Ctrl+C", flush=True)
+        print(flush=True)
         
+        print(f"[DEBUG] Entering main accept loop", flush=True)
         while True:
             try:
+                print(f"[DEBUG] Waiting for connection...", flush=True)
                 client_socket, client_addr = server.accept()
+                print(f"[DEBUG] Got connection from {client_addr}", flush=True)
                 
                 # Handle each client in a separate thread
                 client_thread = threading.Thread(target=handle_client, args=(client_socket, client_addr))
                 client_thread.daemon = True
                 client_thread.start()
+                print(f"[DEBUG] Started thread for {client_addr}", flush=True)
                 
             except ssl.SSLError as e:
-                print(f"[WARNING] SSL connection failed: {e}")
+                print(f"[WARNING] SSL connection failed: {e}", flush=True)
                 continue
             except Exception as e:
-                print(f"[WARNING] Connection error: {e}")
+                print(f"[WARNING] Connection error: {e}", flush=True)
                 continue
             
     except KeyboardInterrupt:
@@ -126,5 +155,9 @@ def main():
         except:
             pass
 
+print("ABOUT TO CHECK __name__", flush=True)
+
 if __name__ == "__main__":
+    print("CALLING MAIN FUNCTION", flush=True)
     main()
+    print("MAIN FUNCTION RETURNED", flush=True)
