@@ -26,7 +26,7 @@ export const Help: React.FC<HelpProps> = ({ onClose }) => {
         <section className="help__section">
           <h2>Should you trust this page?</h2>
           <p>
-            Absolutely not. This is an arbitrary page on the internet asking you to upload a bunch of user data that's almost certainly too big a file for you to have <em>really</em> reviewed (and if you have, my condolences) to be processed who-knows-where server-side and ostensibly kept only in transit. I mean, <em>I</em> know how I designed the backend of this thing, and I can tell you there's no persistence layer, but honestly the only reason that should carry any weight is if you know me and would generally trust me with an arbitrary user data package. Even then, you should know that really the only encryption this webapp uses is maybe what it gets from HTTPS. If you're cool with all that, have some fun with graphs! 😃
+            Absolutely not. This is an arbitrary page on the internet asking you to upload a bunch of user data that's almost certainly too big a file for you to have <em>really</em> reviewed (and if you have, my condolences) to be processed who-knows-where server-side and ostensibly kept only in transit. I mean, <em>I</em> know how I designed the backend of this thing, and I can tell you there's no persistence layer, but honestly the only reason that should carry any weight is if you know me and would generally trust me with an arbitrary user data package. Even then, you should know that really the only encryption this webapp uses is maybe what it gets from HTTPS (which is self-signed, which your browser will warn you about). If you're cool with all that, have some fun with graphs! 😃
           </p>
         </section>
 
