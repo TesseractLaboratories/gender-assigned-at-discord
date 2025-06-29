@@ -8,7 +8,8 @@ import { AppState } from '../../types/api';
 vi.mock('../../services/api', () => ({
   apiService: {
     detectGroups: vi.fn(),
-    analyzePredictions: vi.fn()
+    analyzePredictions: vi.fn(),
+    analyzePredictionsAsJson: vi.fn()
   }
 }));
 
@@ -19,7 +20,12 @@ const mockGroupInfo = {
   totalRecords: 100
 };
 
-const mockCsvContent = 'day_pt,prediction,prediction_confidence\n2024-01-01,male,0.85';
+const mockCsvData = {
+  headers: ['day_pt', 'prediction', 'prediction_confidence'],
+  rows: [['2024-01-01', 'male', '0.85']],
+  filename: 'gender.csv',
+  totalRecords: 1
+};
 
 describe('useApiState Hook', () => {
   beforeEach(() => {
@@ -29,7 +35,7 @@ describe('useApiState Hook', () => {
   describe('CSV Caching Functionality', () => {
     it('should cache CSV results and avoid redundant API calls', async () => {
       const mockDetectGroups = vi.mocked(apiService.detectGroups);
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
 
       mockDetectGroups.mockResolvedValue({
         success: true,
@@ -37,7 +43,12 @@ describe('useApiState Hook', () => {
         code: 200,
         messages: []
       });
-      mockAnalyzePredictions.mockResolvedValue(mockCsvContent);
+      mockAnalyzePredictionsAsJson.mockResolvedValue({
+        success: true,
+        body: mockCsvData,
+        code: 200,
+        messages: []
+      });
 
       const { result } = renderHook(() => useApiState());
 
@@ -53,10 +64,10 @@ describe('useApiState Hook', () => {
         await result.current.handleGroupSelect('gender');
       });
 
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(1);
-      expect(mockAnalyzePredictions).toHaveBeenCalledWith('gender', mockFile, expect.any(Function));
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(1);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledWith('gender', mockFile, expect.any(Function));
       expect(result.current.currentState).toBe(AppState.COMPLETE);
-      expect(result.current.csvContent).toBe(mockCsvContent);
+      expect(result.current.csvData).toEqual(mockCsvData);
 
       // Go back to group selection
       act(() => {
@@ -65,21 +76,21 @@ describe('useApiState Hook', () => {
 
       expect(result.current.currentState).toBe(AppState.GROUP_SELECTION);
       expect(result.current.selectedGroup).toBe('');
-      expect(result.current.csvContent).toBe('');
+      expect(result.current.csvData).toBe(null);
 
       // Select same group again - should use cache, not call API
       await act(async () => {
         await result.current.handleGroupSelect('gender');
       });
 
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(1); // Still only 1 call
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(1); // Still only 1 call
       expect(result.current.currentState).toBe(AppState.COMPLETE);
-      expect(result.current.csvContent).toBe(mockCsvContent);
+      expect(result.current.csvData).toEqual(mockCsvData);
     });
 
     it('should cache different groups separately', async () => {
       const mockDetectGroups = vi.mocked(apiService.detectGroups);
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
 
       mockDetectGroups.mockResolvedValue({
         success: true,
@@ -88,12 +99,32 @@ describe('useApiState Hook', () => {
         messages: []
       });
 
-      const genderCsv = 'day_pt,prediction\n2024-01-01,male';
-      const ageCsv = 'day_pt,prediction\n2024-01-01,25-34';
+      const genderCsvData = {
+        headers: ['day_pt', 'prediction'],
+        rows: [['2024-01-01', 'male']],
+        filename: 'gender.csv',
+        totalRecords: 1
+      };
+      const ageCsvData = {
+        headers: ['day_pt', 'prediction'],
+        rows: [['2024-01-01', '25-34']],
+        filename: 'age.csv',
+        totalRecords: 1
+      };
 
-      mockAnalyzePredictions
-        .mockResolvedValueOnce(genderCsv)
-        .mockResolvedValueOnce(ageCsv);
+      mockAnalyzePredictionsAsJson
+        .mockResolvedValueOnce({
+          success: true,
+          body: genderCsvData,
+          code: 200,
+          messages: []
+        })
+        .mockResolvedValueOnce({
+          success: true,
+          body: ageCsvData,
+          code: 200,
+          messages: []
+        });
 
       const { result } = renderHook(() => useApiState());
 
@@ -107,7 +138,7 @@ describe('useApiState Hook', () => {
         await result.current.handleGroupSelect('gender');
       });
 
-      expect(result.current.csvContent).toBe(genderCsv);
+      expect(result.current.csvData).toEqual(genderCsvData);
 
       // Go back and select age group
       act(() => {
@@ -118,8 +149,8 @@ describe('useApiState Hook', () => {
         await result.current.handleGroupSelect('age');
       });
 
-      expect(result.current.csvContent).toBe(ageCsv);
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(2);
+      expect(result.current.csvData).toEqual(ageCsvData);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(2);
 
       // Go back and select gender again - should use cache
       act(() => {
@@ -130,13 +161,13 @@ describe('useApiState Hook', () => {
         await result.current.handleGroupSelect('gender');
       });
 
-      expect(result.current.csvContent).toBe(genderCsv);
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(2); // Still only 2 calls
+      expect(result.current.csvData).toEqual(genderCsvData);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(2); // Still only 2 calls
     });
 
     it('should clear cache when resetting', async () => {
       const mockDetectGroups = vi.mocked(apiService.detectGroups);
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
 
       mockDetectGroups.mockResolvedValue({
         success: true,
@@ -144,7 +175,12 @@ describe('useApiState Hook', () => {
         code: 200,
         messages: []
       });
-      mockAnalyzePredictions.mockResolvedValue(mockCsvContent);
+      mockAnalyzePredictionsAsJson.mockResolvedValue({
+        success: true,
+        body: mockCsvData,
+        code: 200,
+        messages: []
+      });
 
       const { result } = renderHook(() => useApiState());
 
@@ -157,7 +193,7 @@ describe('useApiState Hook', () => {
         await result.current.handleGroupSelect('gender');
       });
 
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(1);
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(1);
 
       // Reset
       act(() => {
@@ -165,7 +201,7 @@ describe('useApiState Hook', () => {
       });
 
       expect(result.current.currentState).toBe(AppState.FILE_UPLOAD);
-      expect(result.current.csvContent).toBe('');
+      expect(result.current.csvData).toBe(null);
 
       // Upload same file and select same group - should call API again (cache cleared)
       await act(async () => {
@@ -176,14 +212,14 @@ describe('useApiState Hook', () => {
         await result.current.handleGroupSelect('gender');
       });
 
-      expect(mockAnalyzePredictions).toHaveBeenCalledTimes(2); // New API call after reset
+      expect(mockAnalyzePredictionsAsJson).toHaveBeenCalledTimes(2); // New API call after reset
     });
   });
 
   describe('Navigation Functionality', () => {
     it('should handle back to groups navigation', async () => {
       const mockDetectGroups = vi.mocked(apiService.detectGroups);
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
 
       mockDetectGroups.mockResolvedValue({
         success: true,
@@ -191,7 +227,12 @@ describe('useApiState Hook', () => {
         code: 200,
         messages: []
       });
-      mockAnalyzePredictions.mockResolvedValue(mockCsvContent);
+      mockAnalyzePredictionsAsJson.mockResolvedValue({
+        success: true,
+        body: mockCsvData,
+        code: 200,
+        messages: []
+      });
 
       const { result } = renderHook(() => useApiState());
 
@@ -206,7 +247,7 @@ describe('useApiState Hook', () => {
 
       expect(result.current.currentState).toBe(AppState.COMPLETE);
       expect(result.current.selectedGroup).toBe('gender');
-      expect(result.current.csvContent).toBe(mockCsvContent);
+      expect(result.current.csvData).toEqual(mockCsvData);
 
       // Navigate back to group selection
       act(() => {
@@ -215,7 +256,7 @@ describe('useApiState Hook', () => {
 
       expect(result.current.currentState).toBe(AppState.GROUP_SELECTION);
       expect(result.current.selectedGroup).toBe('');
-      expect(result.current.csvContent).toBe('');
+      expect(result.current.csvData).toBe(null);
       expect(result.current.error).toBe('');
       
       // Should preserve file and group info
@@ -253,7 +294,7 @@ describe('useApiState Hook', () => {
   describe('Error Handling with Caching', () => {
     it('should handle API errors gracefully without affecting cache', async () => {
       const mockDetectGroups = vi.mocked(apiService.detectGroups);
-      const mockAnalyzePredictions = vi.mocked(apiService.analyzePredictions);
+      const mockAnalyzePredictionsAsJson = vi.mocked(apiService.analyzePredictionsAsJson);
 
       mockDetectGroups.mockResolvedValue({
         success: true,
@@ -263,8 +304,13 @@ describe('useApiState Hook', () => {
       });
 
       // First call succeeds, second fails
-      mockAnalyzePredictions
-        .mockResolvedValueOnce(mockCsvContent)
+      mockAnalyzePredictionsAsJson
+        .mockResolvedValueOnce({
+          success: true,
+          body: mockCsvData,
+          code: 200,
+          messages: []
+        })
         .mockRejectedValueOnce(new Error('API Error'));
 
       const { result } = renderHook(() => useApiState());
@@ -278,7 +324,7 @@ describe('useApiState Hook', () => {
         await result.current.handleGroupSelect('gender');
       });
 
-      expect(result.current.csvContent).toBe(mockCsvContent);
+      expect(result.current.csvData).toEqual(mockCsvData);
 
       // Back to groups
       act(() => {
@@ -299,7 +345,7 @@ describe('useApiState Hook', () => {
       });
 
       expect(result.current.currentState).toBe(AppState.COMPLETE);
-      expect(result.current.csvContent).toBe(mockCsvContent);
+      expect(result.current.csvData).toEqual(mockCsvData);
     });
   });
 });

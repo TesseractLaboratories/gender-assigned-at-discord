@@ -1,16 +1,29 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { DataPane } from '../DataPane';
+import type { CsvData } from '../../types/api';
 
-const mockCsvContent = `day_pt,prediction,prediction_confidence,male,female,model_version,user_id
-2024-01-01,male,0.85,0.85,0.15,1234567890,user1
-2024-01-02,female,0.75,0.25,0.75,1234567890,user2
-2024-01-03,male,0.90,0.90,0.10,1234567890,user3`;
+const mockCsvData: CsvData = {
+  headers: ['day_pt', 'prediction', 'prediction_confidence', 'male', 'female', 'model_version', 'user_id'],
+  rows: [
+    ['2024-01-01', 'male', '0.85', '0.85', '0.15', '1234567890', 'user1'],
+    ['2024-01-02', 'female', '0.75', '0.25', '0.75', '1234567890', 'user2'],
+    ['2024-01-03', 'male', '0.90', '0.90', '0.10', '1234567890', 'user3']
+  ],
+  filename: 'gender.csv',
+  totalRecords: 3
+};
 
-const mockCsvContentWithUnderscores = `day_pt,prediction,prediction_confidence,male,female,non_binary_gender_expansive,model_version,user_id
-2024-01-01,male,0.60,0.60,0.30,0.10,1234567890,user1
-2024-01-02,non_binary_gender_expansive,0.50,0.20,0.30,0.50,1234567890,user2
-2024-01-03,female,0.80,0.10,0.80,0.10,1234567890,user3`;
+const mockCsvDataWithUnderscores: CsvData = {
+  headers: ['day_pt', 'prediction', 'prediction_confidence', 'male', 'female', 'non_binary_gender_expansive', 'model_version', 'user_id'],
+  rows: [
+    ['2024-01-01', 'male', '0.60', '0.60', '0.30', '0.10', '1234567890', 'user1'],
+    ['2024-01-02', 'non_binary_gender_expansive', '0.50', '0.20', '0.30', '0.50', '1234567890', 'user2'],
+    ['2024-01-03', 'female', '0.80', '0.10', '0.80', '0.10', '1234567890', 'user3']
+  ],
+  filename: 'gender.csv',
+  totalRecords: 3
+};
 
 describe('DataPane Component', () => {
   beforeEach(() => {
@@ -20,7 +33,7 @@ describe('DataPane Component', () => {
   it('renders collapsed by default', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -34,7 +47,7 @@ describe('DataPane Component', () => {
   it('shows filename in toggle button', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -46,7 +59,7 @@ describe('DataPane Component', () => {
   it('expands and shows controls when clicked', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -63,7 +76,7 @@ describe('DataPane Component', () => {
   it('renders table view by default when expanded', () => {
     const { container } = render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -92,7 +105,7 @@ describe('DataPane Component', () => {
   it('shows record count and column count', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -108,7 +121,7 @@ describe('DataPane Component', () => {
   it('switches to chart view when chart button clicked', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -143,7 +156,7 @@ describe('DataPane Component', () => {
   it('uses lazy rendering - content not processed until opened', () => {
     const { container } = render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -162,7 +175,7 @@ describe('DataPane Component', () => {
   it('shows advanced mode checkbox and toggles column visibility', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -202,7 +215,7 @@ describe('DataPane Component', () => {
   it('shows advanced chart with step line when in advanced mode', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -228,7 +241,7 @@ describe('DataPane Component', () => {
   it('handles prediction step line positioning with underscores correctly', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContentWithUnderscores}
+        csvData={mockCsvDataWithUnderscores}
         selectedGroup="gender"
         fileName="test.json"
       />
@@ -256,7 +269,7 @@ describe('DataPane Component', () => {
   it('shows export chart button only when in chart view', () => {
     render(
       <DataPane 
-        csvContent={mockCsvContent}
+        csvData={mockCsvData}
         selectedGroup="gender"
         fileName="test.json"
       />

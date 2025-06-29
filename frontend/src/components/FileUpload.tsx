@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { useFileUpload } from '../hooks/useFileUpload';
+import React from 'react';
+import { useNativeFileUpload } from '../hooks/useNativeFileUpload';
 import { THEME, VALIDATION, MESSAGES } from '../constants/theme';
 
 // Props interface - similar to constructor parameters in Java
@@ -11,50 +11,37 @@ interface FileUploadProps {
   disabled?: boolean;
 }
 
-// React component - now simplified using custom hook
-// The business logic has been extracted to useFileUpload hook (service layer pattern)
+// React component - simplified using native HTML5 validation
+// No external dependencies, uses browser's built-in file handling
 export const FileUpload: React.FC<FileUploadProps> = ({
   onFileSelect,
   accept = '.json',
   maxSize = VALIDATION.MAX_FILE_SIZE,
   disabled = false
 }) => {
-  // Use custom hook for all file upload logic
+  // Use native file upload hook for all logic
   const {
-    register,
-    handleSubmit,
-    errors,
+    fileInputRef,
+    fileInputProps,
     selectedFile,
     dragActive,
+    error,
+    handleClick,
     handleDragEnter,
     handleDragLeave,
     handleDragOver,
     handleDrop
-  } = useFileUpload(onFileSelect, accept, maxSize);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Click handler to trigger file input
-  const handleClick = () => {
-    fileInputRef.current?.click();
-  };
+  } = useNativeFileUpload(onFileSelect, accept, maxSize);
 
   // JSX - similar to HTML but with JavaScript expressions
   // The return statement defines what this component renders
   return (
-    <form onSubmit={handleSubmit} className="file-upload">
-      {/* Hidden file input with React Hook Form registration */}
+    <div className="file-upload">
+      {/* Hidden file input with native HTML5 validation */}
       <input
-        {...register}
-        ref={(e) => {
-          register.ref(e);
-          fileInputRef.current = e;
-        }}
-        type="file"
-        accept={accept}
-        style={{ display: 'none' }}
+        {...fileInputProps}
+        ref={fileInputRef}
         disabled={disabled}
-        data-testid="file-input"
       />
       
       {/* Drag and drop area */}
@@ -98,8 +85,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         </div>
       </div>
 
-      {/* Error message from React Hook Form */}
-      {errors && (
+      {/* Error message from native validation */}
+      {error && (
         <div style={{ 
           color: THEME.COLORS.ERROR,
           marginTop: '10px',
@@ -108,9 +95,9 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           border: `1px solid ${THEME.COLORS.ERROR_BORDER}`,
           borderRadius: '4px'
         }}>
-          {errors.message}
+          {error}
         </div>
       )}
-    </form>
+    </div>
   );
 };
