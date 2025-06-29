@@ -20,10 +20,11 @@ def handle_client(client_socket, client_addr):
         ssl_context = ssl.create_default_context()
         ssl_context.check_hostname = False
         ssl_context.verify_mode = ssl.CERT_NONE  # Accept self-signed certificate
+        ssl_context.set_ciphers('DEFAULT@SECLEVEL=1')  # Lower security level for self-signed certs
         
         # Connect to WSL Vite HTTPS server
         wsl_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        wsl_ssl_socket = ssl_context.wrap_socket(wsl_socket, server_hostname=WSL_HOST)
+        wsl_ssl_socket = ssl_context.wrap_socket(wsl_socket)
         wsl_ssl_socket.connect((WSL_HOST, PORT))
         print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTPS {WSL_HOST}:{PORT}")
         
@@ -78,7 +79,7 @@ def main():
     
     # Create SSL context for server
     ssl_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
-    ssl_context.load_cert_chain('server.crt', 'server.key')
+    ssl_context.load_cert_chain('dev-certs/server.crt', 'dev-certs/server.key')
     
     try:
         server.bind(('0.0.0.0', PORT))
@@ -90,7 +91,7 @@ def main():
         print(f"[OK] Python HTTPS Proxy Server listening on 0.0.0.0:{PORT}")
         print(f"     Forwarding to WSL HTTPS: {WSL_HOST}:{PORT}")
         print(f"     External access: https://192.168.86.3:{PORT}")
-        print(f"     Certificate: server.crt (self-signed)")
+        print(f"     Certificate: dev-certs/server.crt (self-signed)")
         print(f"     Stop with Ctrl+C")
         print()
         

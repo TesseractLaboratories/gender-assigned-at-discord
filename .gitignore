@@ -38,6 +38,3 @@ frontend/coverage/
 .env
 .env.local
 
-# SSL certificates (self-signed for development)
-server.key
-server.crt

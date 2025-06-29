@@ -10,8 +10,8 @@ export default defineConfig({
     host: '0.0.0.0', // Bind to all interfaces for WAN access
     port: 5173,      // Vite default port, accessed via Python proxy
     https: {
-      key: fs.readFileSync('../server.key'),
-      cert: fs.readFileSync('../server.crt')
+      key: fs.readFileSync('../dev-certs/server.key'),
+      cert: fs.readFileSync('../dev-certs/server.crt')
     },
     allowedHosts: [
       'localhost',
