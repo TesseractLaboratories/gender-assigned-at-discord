@@ -19,8 +19,8 @@ import time
 print("IMPORTS COMPLETE", flush=True)
 
 WSL_HOST = '172.25.83.89'
-EXTERNAL_PORT = 32000  # External port for WAN access
-INTERNAL_PORT = 5173   # Internal Vite port on WSL
+PROXY_PORT = 5174    # Port proxy listens on (where router forwards traffic from 32000)
+VITE_PORT = 5173     # Port Vite runs on (default port)
 
 print("CONSTANTS SET", flush=True)
 
@@ -28,9 +28,12 @@ def handle_client(client_socket, client_addr):
     """Handle incoming client connection and proxy to WSL HTTP server"""
     print(f"[{time.strftime('%H:%M:%S')}] New connection from {client_addr[0]}:{client_addr[1]}")
     
-    # Enable keep-alive on client socket too
+    # Enable keep-alive and optimize for large transfers
     client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
     client_socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    # Increase socket buffer sizes for large responses
+    client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 262144)  # 256KB receive buffer
+    client_socket.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 262144)  # 256KB send buffer
     
     try:
         # Connect to WSL Vite HTTP server (SSL termination at proxy)
@@ -42,14 +45,18 @@ def handle_client(client_socket, client_addr):
         # Set TCP_NODELAY to reduce latency for small packets
         wsl_socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         
-        wsl_socket.connect((WSL_HOST, INTERNAL_PORT))
-        print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTP {WSL_HOST}:{INTERNAL_PORT} (keep-alive enabled)")
+        # Increase socket buffer sizes for large responses
+        wsl_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 262144)  # 256KB receive buffer
+        wsl_socket.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 262144)  # 256KB send buffer
+        
+        wsl_socket.connect((WSL_HOST, VITE_PORT))
+        print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTP {WSL_HOST}:{VITE_PORT} (keep-alive enabled)")
         
         # Forward data in both directions with better error handling
         def forward_data(source, destination, direction):
             try:
                 while True:
-                    data = source.recv(8192)  # Larger buffer for better throughput
+                    data = source.recv(65536)  # 64KB buffer for large HTTP responses
                     if not data:
                         print(f"[{time.strftime('%H:%M:%S')}] {direction} connection closed by peer")
                         break
@@ -112,10 +119,10 @@ def main():
     print(f"[DEBUG] Arguments parsed, HTTPS mode: {use_https}")
     
     # Create server socket
-    print(f"[DEBUG] Creating server socket on port {EXTERNAL_PORT}")
+    print(f"[DEBUG] Creating server socket on port {PROXY_PORT}")
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server.bind(('0.0.0.0', EXTERNAL_PORT))
+    server.bind(('0.0.0.0', PROXY_PORT))
     server.listen(5)
     print(f"[DEBUG] Server socket created and listening")
     
@@ -135,9 +142,9 @@ def main():
         print(f"[DEBUG] Using plain HTTP socket")
     
     try:
-        print(f"[OK] Python {protocol} Proxy Server listening on 0.0.0.0:{EXTERNAL_PORT}", flush=True)
-        print(f"     Forwarding to WSL HTTP: {WSL_HOST}:{INTERNAL_PORT}", flush=True)
-        print(f"     External access: {url_protocol}://192.168.86.3:{EXTERNAL_PORT}", flush=True)
+        print(f"[OK] Python {protocol} Proxy Server listening on 0.0.0.0:{PROXY_PORT}", flush=True)
+        print(f"     Forwarding to WSL HTTP: {WSL_HOST}:{VITE_PORT}", flush=True)
+        print(f"     External access: {url_protocol}://192.168.86.3:{PROXY_PORT}", flush=True)
         if use_https:
             print(f"     SSL termination: dev-certs/server.crt (self-signed)", flush=True)
         print(f"     Stop with Ctrl+C", flush=True)

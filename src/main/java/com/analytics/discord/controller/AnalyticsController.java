@@ -4,6 +4,7 @@ import com.analytics.discord.config.AnalyticsConstants;
 import com.analytics.discord.model.ApiResponseWrapper;
 import com.analytics.discord.model.GroupInfo;
 import com.analytics.discord.model.PredictionRecord;
+import com.analytics.discord.model.CsvData;
 import com.analytics.discord.service.CsvGenerationService;
 import com.analytics.discord.service.FileProcessingService;
 import com.analytics.discord.service.GroupDetectionService;
@@ -88,6 +89,35 @@ public class AnalyticsController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
                     .body(ApiResponseWrapper.error(HttpStatus.BAD_REQUEST.value(), e.getMessage()));
+        } catch (Exception e) {
+            log.error(AnalyticsConstants.FILE_PROCESSING_ERROR_TEMPLATE, e.getMessage(), e);
+            return serverError(String.format(AnalyticsConstants.FILE_PROCESSING_ERROR_TEMPLATE, e.getMessage()));
+        }
+    }
+    
+    @PostMapping("/analyze-json/{group}")
+    public ResponseEntity<ApiResponseWrapper<CsvData>> analyzePredictionsAsJson(
+            @PathVariable @NotBlank @Pattern(regexp = "^[a-zA-Z_]+$", message = "Group must contain only letters and underscores") String group,
+            @RequestParam("file") MultipartFile file) {
+        
+        try {
+            validateFile(file);
+            
+            log.info("Processing file for JSON analysis: {} - {} (size: {} bytes)", group, file.getOriginalFilename(), file.getSize());
+            
+            List<PredictionRecord> allRecords = fileProcessingService.parseFile(file);
+            List<PredictionRecord> filteredRecords = fileProcessingService.filterByGroup(allRecords, group);
+            
+            if (CollectionUtils.isEmpty(filteredRecords)) {
+                log.warn(AnalyticsConstants.NO_RECORDS_ERROR_TEMPLATE, group);
+                return clientError(String.format(AnalyticsConstants.NO_RECORDS_ERROR_TEMPLATE, group));
+            }
+            
+            CsvData csvData = csvGenerationService.generateCsvData(filteredRecords, group);
+            return ok(csvData);
+                    
+        } catch (IllegalArgumentException e) {
+            return clientError(e.getMessage());
         } catch (Exception e) {
             log.error(AnalyticsConstants.FILE_PROCESSING_ERROR_TEMPLATE, e.getMessage(), e);
             return serverError(String.format(AnalyticsConstants.FILE_PROCESSING_ERROR_TEMPLATE, e.getMessage()));
