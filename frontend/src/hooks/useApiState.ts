@@ -13,6 +13,7 @@ export const useApiState = () => {
   const [selectedGroup, setSelectedGroup] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
+  const [retryStatus, setRetryStatus] = useState<string>('');
   const [csvContent, setCsvContent] = useState<string>('');
   const [csvCache, setCsvCache] = useState<Map<string, string>>(new Map());
 
@@ -20,10 +21,16 @@ export const useApiState = () => {
   const handleFileSelect = async (file: File) => {
     setSelectedFile(file);
     setError('');
+    setRetryStatus('');
     setLoading(true);
 
+    const handleRetry = (attempt: number, maxRetries: number, delay: number) => {
+      const delaySeconds = Math.round(delay / 1000);
+      setRetryStatus(`Connection unstable, retrying in ${delaySeconds}s... (${attempt}/${maxRetries})`);
+    };
+
     try {
-      const response: ApiResponse<GroupInfo> = await apiService.detectGroups(file);
+      const response: ApiResponse<GroupInfo> = await apiService.detectGroups(file, handleRetry);
       
       if (response.success && response.body) {
         setGroupInfo(response.body);
@@ -36,6 +43,7 @@ export const useApiState = () => {
       console.error('Group detection error:', err);
     } finally {
       setLoading(false);
+      setRetryStatus('');
     }
   };
 
@@ -54,10 +62,16 @@ export const useApiState = () => {
     }
 
     setLoading(true);
+    setRetryStatus('');
     setCurrentState(AppState.PROCESSING);
 
+    const handleRetry = (attempt: number, maxRetries: number, delay: number) => {
+      const delaySeconds = Math.round(delay / 1000);
+      setRetryStatus(`Connection unstable, retrying in ${delaySeconds}s... (${attempt}/${maxRetries})`);
+    };
+
     try {
-      const csvResult = await apiService.analyzePredictions(group, selectedFile);
+      const csvResult = await apiService.analyzePredictions(group, selectedFile, handleRetry);
       setCsvContent(csvResult);
       
       // Cache the result
@@ -70,6 +84,7 @@ export const useApiState = () => {
       console.error('Analysis error:', err);
     } finally {
       setLoading(false);
+      setRetryStatus('');
     }
   };
 
@@ -110,6 +125,7 @@ export const useApiState = () => {
   // Clear error state
   const clearError = () => {
     setError('');
+    setRetryStatus('');
   };
 
   return {
@@ -120,6 +136,7 @@ export const useApiState = () => {
     selectedGroup,
     loading,
     error,
+    retryStatus,
     csvContent,
     
     // Actions

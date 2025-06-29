@@ -21,6 +21,7 @@ function App() {
     selectedGroup,
     loading,
     error,
+    retryStatus,
     csvContent,
     handleFileSelect,
     handleGroupSelect,
@@ -143,6 +144,12 @@ function App() {
         {error && (
           <Alert variant="error" onClose={clearError}>
             {error}
+          </Alert>
+        )}
+
+        {retryStatus && (
+          <Alert variant="warning">
+            {retryStatus}
           </Alert>
         )}
 

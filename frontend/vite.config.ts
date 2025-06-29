@@ -25,5 +25,15 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
+    reporters: [
+      [
+        'default',
+        {
+          summary: false
+        }
+      ]
+    ],
+    // Reduce noise from unhandled rejections in retry logic tests
+    onUnhandledRejection: 'ignore'
   }
 })

@@ -80,7 +80,7 @@ describe('App Integration Tests - Caching and Navigation', () => {
 
       // Verify API was called once
       expect(mockAnalyzePredictions).toHaveBeenCalledTimes(1);
-      expect(mockAnalyzePredictions).toHaveBeenCalledWith('gender', mockFile);
+      expect(mockAnalyzePredictions).toHaveBeenCalledWith('gender', mockFile, expect.any(Function));
 
       // Step 3: Go back to group selection
       const backButton = screen.getByText('← Back to Group Selection');
@@ -100,7 +100,7 @@ describe('App Integration Tests - Caching and Navigation', () => {
 
       // Verify API was called for age
       expect(mockAnalyzePredictions).toHaveBeenCalledTimes(2);
-      expect(mockAnalyzePredictions).toHaveBeenCalledWith('age', mockFile);
+      expect(mockAnalyzePredictions).toHaveBeenCalledWith('age', mockFile, expect.any(Function));
 
       // Step 5: Go back and select gender again (should use cache)
       const backButton2 = screen.getByText('← Back to Group Selection');

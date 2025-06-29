@@ -13,12 +13,52 @@ class ApiService {
     axios.defaults.timeout = 30000; // 30 second timeout
   }
 
-  // Method to detect available prediction groups
-  async detectGroups(file: File): Promise<ApiResponse<GroupInfo>> {
-    const formData = new FormData();
-    formData.append('file', file);
+  // Exponential backoff retry logic with jitter
+  private async retryWithBackoff<T>(
+    operation: () => Promise<T>,
+    maxRetries: number = 3,
+    baseDelay: number = 1000,
+    onRetry?: (attempt: number, maxRetries: number, delay: number) => void
+  ): Promise<T> {
+    let lastError: unknown;
+    
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        return await operation();
+      } catch (error) {
+        lastError = error;
+        
+        // Don't retry on final attempt
+        if (attempt === maxRetries) {
+          break;
+        }
+        
+        // Calculate delay with exponential backoff and jitter
+        const delay = baseDelay * Math.pow(2, attempt);
+        const jitter = Math.random() * 0.1 * delay; // 10% jitter
+        const totalDelay = delay + jitter;
+        
+        console.warn(`API call failed (attempt ${attempt + 1}/${maxRetries + 1}), retrying in ${Math.round(totalDelay)}ms:`, error);
+        
+        // Notify caller about retry
+        if (onRetry) {
+          onRetry(attempt + 1, maxRetries + 1, totalDelay);
+        }
+        
+        // Wait before retrying
+        await new Promise(resolve => setTimeout(resolve, totalDelay));
+      }
+    }
+    
+    throw lastError;
+  }
 
-    try {
+  // Method to detect available prediction groups
+  async detectGroups(file: File, onRetry?: (attempt: number, maxRetries: number, delay: number) => void): Promise<ApiResponse<GroupInfo>> {
+    return this.retryWithBackoff(async () => {
+      const formData = new FormData();
+      formData.append('file', file);
+
       const response = await axios.post(
         `${this.baseUrl}/groups`,
         formData,
@@ -29,18 +69,15 @@ class ApiService {
         }
       );
       return response.data;
-    } catch (error) {
-      console.error('Failed to detect groups:', error);
-      throw error;
-    }
+    }, 3, 1000, onRetry);
   }
 
   // Method to analyze predictions and download CSV
-  async analyzePredictions(group: string, file: File): Promise<string> {
-    const formData = new FormData();
-    formData.append('file', file);
+  async analyzePredictions(group: string, file: File, onRetry?: (attempt: number, maxRetries: number, delay: number) => void): Promise<string> {
+    return this.retryWithBackoff(async () => {
+      const formData = new FormData();
+      formData.append('file', file);
 
-    try {
       const response = await axios.post(
         `${this.baseUrl}/analyze/${group}`,
         formData,
@@ -52,23 +89,17 @@ class ApiService {
         }
       );
       return response.data;
-    } catch (error) {
-      console.error('Failed to analyze predictions:', error);
-      throw error;
-    }
+    }, 3, 1000, onRetry);
   }
 
   // Health check method
   async healthCheck(): Promise<ApiResponse<string>> {
-    try {
+    return this.retryWithBackoff(async () => {
       const response = await axios.get(
         `${this.baseUrl}/health`
       );
       return response.data;
-    } catch (error) {
-      console.error('Health check failed:', error);
-      throw error;
-    }
+    });
   }
 }
 

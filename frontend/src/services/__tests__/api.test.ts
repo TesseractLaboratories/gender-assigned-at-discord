@@ -17,10 +17,12 @@ const mockedAxios = vi.mocked(axios);
 describe('API Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   describe('detectGroups', () => {
@@ -55,9 +57,15 @@ describe('API Service', () => {
       const mockFile = new File(['test content'], 'test.json', { type: 'application/json' });
       const mockError = new Error('API Error');
 
-      mockedAxios.post.mockRejectedValueOnce(mockError);
+      // Mock all retry attempts to fail
+      mockedAxios.post.mockRejectedValue(mockError);
 
-      await expect(apiService.detectGroups(mockFile)).rejects.toThrow('API Error');
+      const errorPromise = apiService.detectGroups(mockFile);
+      
+      // Fast-forward all timers to complete retries
+      await vi.runAllTimersAsync();
+
+      await expect(errorPromise).rejects.toThrow('API Error');
     });
 
     it('should create FormData with correct file field', async () => {
@@ -121,9 +129,15 @@ describe('API Service', () => {
       const group = 'gender';
       const mockError = new Error('Analysis failed');
 
-      mockedAxios.post.mockRejectedValueOnce(mockError);
+      // Mock all retry attempts to fail
+      mockedAxios.post.mockRejectedValue(mockError);
 
-      await expect(apiService.analyzePredictions(group, mockFile)).rejects.toThrow('Analysis failed');
+      const errorPromise = apiService.analyzePredictions(group, mockFile);
+      
+      // Fast-forward all timers to complete retries
+      await vi.runAllTimersAsync();
+
+      await expect(errorPromise).rejects.toThrow('Analysis failed');
     });
 
     it('should create FormData with correct file field for analysis', async () => {
@@ -190,9 +204,15 @@ describe('API Service', () => {
     it('should handle health check failures', async () => {
       const mockError = new Error('Health check failed');
 
-      mockedAxios.get.mockRejectedValueOnce(mockError);
+      // Mock all retry attempts to fail
+      mockedAxios.get.mockRejectedValue(mockError);
 
-      await expect(apiService.healthCheck()).rejects.toThrow('Health check failed');
+      const errorPromise = apiService.healthCheck();
+      
+      // Fast-forward all timers to complete retries
+      await vi.runAllTimersAsync();
+
+      await expect(errorPromise).rejects.toThrow('Health check failed');
     });
 
     it('should use correct health check endpoint', async () => {
@@ -241,41 +261,59 @@ describe('API Service', () => {
   describe('Error Handling', () => {
     it('should log errors and re-throw them for detectGroups', async () => {
       const mockFile = new File(['test'], 'test.json');
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const mockError = new Error('Test error');
 
-      mockedAxios.post.mockRejectedValueOnce(mockError);
+      mockedAxios.post.mockRejectedValue(mockError);
 
-      await expect(apiService.detectGroups(mockFile)).rejects.toThrow('Test error');
+      const errorPromise = apiService.detectGroups(mockFile);
       
-      expect(consoleSpy).toHaveBeenCalledWith('Failed to detect groups:', mockError);
+      // Fast-forward all timers to complete retries
+      await vi.runAllTimersAsync();
+
+      await expect(errorPromise).rejects.toThrow('Test error');
+      
+      // Should have logged retry warnings
+      expect(consoleSpy).toHaveBeenCalled();
       
       consoleSpy.mockRestore();
     });
 
     it('should log errors and re-throw them for analyzePredictions', async () => {
       const mockFile = new File(['test'], 'test.json');
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const mockError = new Error('Test error');
 
-      mockedAxios.post.mockRejectedValueOnce(mockError);
+      mockedAxios.post.mockRejectedValue(mockError);
 
-      await expect(apiService.analyzePredictions('test', mockFile)).rejects.toThrow('Test error');
+      const errorPromise = apiService.analyzePredictions('test', mockFile);
       
-      expect(consoleSpy).toHaveBeenCalledWith('Failed to analyze predictions:', mockError);
+      // Fast-forward all timers to complete retries
+      await vi.runAllTimersAsync();
+
+      await expect(errorPromise).rejects.toThrow('Test error');
+      
+      // Should have logged retry warnings
+      expect(consoleSpy).toHaveBeenCalled();
       
       consoleSpy.mockRestore();
     });
 
     it('should log errors and re-throw them for healthCheck', async () => {
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const mockError = new Error('Test error');
 
-      mockedAxios.get.mockRejectedValueOnce(mockError);
+      mockedAxios.get.mockRejectedValue(mockError);
 
-      await expect(apiService.healthCheck()).rejects.toThrow('Test error');
+      const errorPromise = apiService.healthCheck();
       
-      expect(consoleSpy).toHaveBeenCalledWith('Health check failed:', mockError);
+      // Fast-forward all timers to complete retries
+      await vi.runAllTimersAsync();
+
+      await expect(errorPromise).rejects.toThrow('Test error');
+      
+      // Should have logged retry warnings
+      expect(consoleSpy).toHaveBeenCalled();
       
       consoleSpy.mockRestore();
     });

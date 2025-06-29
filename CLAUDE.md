@@ -118,4 +118,149 @@ Column order: `day_pt, prediction, prediction_confidence, [sorted prob_ columns]
 - Comprehensive unit tests for all components using Vitest + React Testing Library
 - Integration tests covering full user workflows and caching behavior
 - Chart-specific tests for data processing and visualization logic
-- 62+ tests ensuring reliability across all features
+- 90+ tests ensuring reliability across all features
+- **Important**: API service tests use `vi.useFakeTimers()` for retry logic testing
+
+## Network Resilience & WAN Access
+
+### API Service Retry Logic
+
+The frontend `ApiService` includes exponential backoff retry logic for network resilience:
+- **3 retry attempts** with 1s, 2s, 4s progression + 10% jitter
+- **User feedback**: Live retry status with countdown timers
+- **Applied to all endpoints**: detectGroups, analyzePredictions, healthCheck
+
+### Backend HTTP Optimization
+
+`SecurityConfig.java` includes router-friendly headers:
+```java
+// HTTP response optimization for better network compatibility
+.addHeaderWriter(new StaticHeadersWriter("Connection", "keep-alive"))
+.addHeaderWriter(new StaticHeadersWriter("Cache-Control", "no-cache"))
+```
+
+### WAN Access Setup - Python Proxy is ESSENTIAL
+
+**CRITICAL**: The Python proxy (`python-proxy-WIN.py`) is **REQUIRED** for WAN access when developing in WSL.
+
+**Why the proxy exists**: 
+- **WSL Limitation**: Direct port forwarding from router to WSL network interfaces does not work
+- **Windows netsh portproxy**: Cannot handle external traffic sources properly  
+- **Already tested**: Direct WSL forwarding and Windows port proxy have been tested and confirmed non-functional
+
+**DO NOT suggest bypassing the proxy** - it exists because direct access is not possible in WSL environments.
+
+**Files**:
+- `python-proxy-WIN.py`: Windows proxy server (external port 32000 → WSL port 5173)
+- `dev-certs/`: Self-signed SSL certificates for HTTPS mode
+
+**Usage**:
+```bash
+# HTTP mode (standard for development)
+python python-proxy-WIN.py --http
+
+# HTTPS mode (for SSL testing)
+python python-proxy-WIN.py --https
+```
+
+**Network Flow** (Required for WAN):
+1. External: `http://wan.example.com:32000`
+2. Router: → Windows host:32000
+3. **Python proxy (ESSENTIAL)**: → WSL Vite server:5173
+4. Vite proxy: `/api/*` → Spring Boot:8080
+
+**Port Architecture**:
+- **External Port**: 32000 (router forwards to this)
+- **Internal Port**: 5173 (Vite dev server in WSL)
+- **Backend Port**: 8080 (Spring Boot)
+
+## Updated Architecture Details
+
+### Backend Modernization
+
+- **API Responses**: Standardized with `ApiResponseWrapper<T>` containing `success`, `body`, `code`, `messages`
+- **Java Records**: `GroupInfo` converted to Record for immutability
+- **Constructor Injection**: Uses `@RequiredArgsConstructor` instead of field injection
+- **Validation**: Input validation with `IllegalArgumentException` for client errors
+
+### Frontend Build Configuration
+
+**Vite Config** (`vite.config.ts`):
+- Proxy: `/api` → `http://localhost:8080` (for local development)
+- Host: `0.0.0.0` for WAN access
+- Test config: Fake timers for retry logic, unhandled rejection handling
+
+**Key Dependencies**:
+- Recharts for data visualization
+- html2canvas for chart export
+- Vitest + React Testing Library for testing
+
+### Chart Export Feature
+
+- **Implementation**: Uses html2canvas to capture chart as PNG
+- **UI**: Export button appears only in chart view mode
+- **Background**: Matches data pane styling for consistency
+
+## Development Workflow
+
+### Local Development (No proxy needed)
+```bash
+# Backend (port 8080)
+mvn spring-boot:run
+
+# Frontend (port 5173)
+npm run dev
+# Access: http://localhost:5173
+```
+
+### WAN Development (Python proxy REQUIRED)
+```bash
+# Backend
+mvn spring-boot:run
+
+# Frontend  
+npm run dev
+
+# Python Proxy (ESSENTIAL - runs on Windows)
+python python-proxy-WIN.py --http
+# Access: http://wan.example.com:32000
+```
+
+### Testing
+```bash
+# Backend
+mvn test
+
+# Frontend
+npm test
+```
+
+## Security & Production Notes
+
+- **Spring Security**: Configured with CORS for frontend access
+- **File Upload**: 100MB max size, multipart/form-data
+- **HTTPS**: Self-signed certificates in `dev-certs/` for development
+- **Error Handling**: Global exception handler with correlation IDs
+- **Network Resilience**: Multi-layer approach handling router NAT limitations
+
+## Troubleshooting
+
+### Common Issues
+
+1. **API calls failing with 403 on WAN**: Likely port confusion - ensure external port (32000) differs from internal port (5173)
+2. **"Can't we bypass the proxy?"**: NO - proxy is required for WSL WAN access. Direct forwarding was tested and doesn't work.
+3. **Retry timeouts in tests**: Ensure `vi.useFakeTimers()` and `vi.runAllTimersAsync()` in test setup
+4. **Chart export not working**: Verify html2canvas dependency and container styling
+5. **WAN access completely broken**: Confirm Python proxy is running on Windows and router forwards port 32000
+
+### WSL Network Architecture Context
+
+**Why we can't use direct port forwarding**:
+- WSL network interfaces (172.25.x.x) are not accessible from external router traffic
+- Windows `netsh interface portproxy` fails with external traffic sources
+- Router → WSL direct forwarding does not work
+
+**The Python proxy solves this by**:
+- Running natively on Windows (accessible to router)
+- Forwarding traffic to WSL internal network
+- Handling both HTTP and HTTPS termination

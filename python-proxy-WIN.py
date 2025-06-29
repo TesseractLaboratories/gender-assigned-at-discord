@@ -19,7 +19,8 @@ import time
 print("IMPORTS COMPLETE", flush=True)
 
 WSL_HOST = '172.25.83.89'
-PORT = 5173  # Standard Vite port used for both proxy and WSL
+EXTERNAL_PORT = 32000  # External port for WAN access
+INTERNAL_PORT = 5173   # Internal Vite port on WSL
 
 print("CONSTANTS SET", flush=True)
 
@@ -41,8 +42,8 @@ def handle_client(client_socket, client_addr):
         # Set TCP_NODELAY to reduce latency for small packets
         wsl_socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         
-        wsl_socket.connect((WSL_HOST, PORT))
-        print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTP {WSL_HOST}:{PORT} (keep-alive enabled)")
+        wsl_socket.connect((WSL_HOST, INTERNAL_PORT))
+        print(f"[{time.strftime('%H:%M:%S')}] Connected to WSL HTTP {WSL_HOST}:{INTERNAL_PORT} (keep-alive enabled)")
         
         # Forward data in both directions with better error handling
         def forward_data(source, destination, direction):
@@ -111,10 +112,10 @@ def main():
     print(f"[DEBUG] Arguments parsed, HTTPS mode: {use_https}")
     
     # Create server socket
-    print(f"[DEBUG] Creating server socket on port {PORT}")
+    print(f"[DEBUG] Creating server socket on port {EXTERNAL_PORT}")
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server.bind(('0.0.0.0', PORT))
+    server.bind(('0.0.0.0', EXTERNAL_PORT))
     server.listen(5)
     print(f"[DEBUG] Server socket created and listening")
     
@@ -134,9 +135,9 @@ def main():
         print(f"[DEBUG] Using plain HTTP socket")
     
     try:
-        print(f"[OK] Python {protocol} Proxy Server listening on 0.0.0.0:{PORT}", flush=True)
-        print(f"     Forwarding to WSL HTTP: {WSL_HOST}:{PORT}", flush=True)
-        print(f"     External access: {url_protocol}://192.168.86.3:{PORT}", flush=True)
+        print(f"[OK] Python {protocol} Proxy Server listening on 0.0.0.0:{EXTERNAL_PORT}", flush=True)
+        print(f"     Forwarding to WSL HTTP: {WSL_HOST}:{INTERNAL_PORT}", flush=True)
+        print(f"     External access: {url_protocol}://192.168.86.3:{EXTERNAL_PORT}", flush=True)
         if use_https:
             print(f"     SSL termination: dev-certs/server.crt (self-signed)", flush=True)
         print(f"     Stop with Ctrl+C", flush=True)

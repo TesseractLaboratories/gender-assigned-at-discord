@@ -54,7 +54,7 @@ describe('useApiState Hook', () => {
       });
 
       expect(mockAnalyzePredictions).toHaveBeenCalledTimes(1);
-      expect(mockAnalyzePredictions).toHaveBeenCalledWith('gender', mockFile);
+      expect(mockAnalyzePredictions).toHaveBeenCalledWith('gender', mockFile, expect.any(Function));
       expect(result.current.currentState).toBe(AppState.COMPLETE);
       expect(result.current.csvContent).toBe(mockCsvContent);
 
