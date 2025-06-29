@@ -606,6 +606,166 @@ This phase completed the evolution from feature-complete application to **produc
 
 This represents a **systematic transformation** from development prototype to **production-ready application** with all critical infrastructure in place.
 
+## Phase 7: WAN Access and Development Server Setup
+
+### Objective: Enable External Access for Real-Time Development
+
+After achieving production readiness, we implemented WAN (Wide Area Network) access to allow external users to test the application during development, enabling real-time iteration and feedback.
+
+### Challenge: WSL Network Architecture Limitations
+
+**Problem**: The application runs in WSL (Windows Subsystem for Linux) with Vite development server, but external WAN access requires complex networking through Windows host.
+
+**Architecture Complexity**:
+- **WSL Network**: Vite runs on internal WSL IP (`172.25.xxx.xx`)
+- **Windows Host**: Different IP on local network (`192.168.x.x`)
+- **Router**: Forwards WAN traffic to Windows host
+- **External Access**: Users need to reach WSL server through Windows
+
+### Human-AI Collaboration Highlights
+
+This phase demonstrated exceptional human guidance in redirecting AI troubleshooting approaches:
+
+#### **Critical User Prompt #1: Assumption Challenge**
+*"didn't we already confirm that the router was capable of forwarding traffic with the python server test?"*
+
+**Context**: AI was suggesting router configuration debugging
+**Impact**: Redirected focus from router issues to Windows port proxy limitations
+**Lesson**: Human memory of prior test results prevented redundant troubleshooting
+
+#### **Critical User Prompt #2: Root Cause Identification** 
+*"out of curiosity, since the python server is successfully working in Windows, is there a way to make a simple python server that simply proxies to WSL?"*
+
+**Context**: After discovering Windows port proxy limitations
+**Impact**: Led directly to the final working solution
+**Lesson**: Human creativity identified the optimal path when technical approaches failed
+
+#### **Critical User Prompt #3: Process Efficiency**
+*"isn't that the main issue we started at?"*
+
+**Context**: AI suggested trying direct WSL forwarding again
+**Impact**: Prevented circular troubleshooting, maintained focus on viable solutions
+**Lesson**: Human oversight prevents wasted effort on already-tested approaches
+
+#### **Critical User Prompt #4: Standards Alignment**
+*"is there a security benefit in avoiding the default ports?"*
+
+**Context**: Deciding between custom vs standard ports
+**Impact**: Simplified configuration by using industry-standard Vite port 5173
+**Lesson**: Human judgment on practical vs theoretical benefits
+
+### Systematic Network Debugging Process
+
+#### Phase 1: Initial Port Forwarding Attempts
+**Approach**: Windows `netsh interface portproxy` to forward external traffic to WSL
+- **Configuration**: Windows port → WSL IP:port forwarding rules
+- **Result**: ❌ Failed - Windows port proxy doesn't handle external traffic sources properly
+- **Learning**: Port proxy works for localhost traffic but fails for router-originated traffic
+
+#### Phase 2: Port Separation Strategy  
+**Approach**: Use different ports to avoid binding conflicts
+- **Windows Port**: 5157 (router target)
+- **WSL Port**: 5158 (Vite server)
+- **Result**: ❌ Failed - Same underlying WSL networking issue
+
+#### Phase 3: Direct WSL Forwarding
+**Approach**: Router forwards directly to WSL IP
+- **Configuration**: Router → `172.25.xxx.xx:5173` (bypass Windows)
+- **Result**: ❌ Failed - WSL network interface not accessible from external traffic
+
+#### Phase 4: Comparative Analysis
+**Key Insight**: Compared with working FoundryVTT server (native Windows application)
+- **FoundryVTT**: ✅ WAN access works (Windows-native)
+- **Vite/WSL**: ❌ WAN access fails (WSL networking limitations)
+- **Conclusion**: WSL network interfaces cannot receive external router traffic
+
+### Solution: Python Proxy Bridge
+
+**Final Architecture**: Python proxy server running on Windows to bridge external traffic to WSL
+
+**Implementation** (`python-proxy-WIN.py`):
+```python
+WSL_HOST = '172.25.xxx.xx'  # Internal WSL IP
+PORT = 5173  # Standard Vite port used for both proxy and WSL
+
+# Windows proxy listens on 0.0.0.0:5173
+# Forwards all traffic to WSL Vite server
+```
+
+**Network Flow**:
+1. **WAN Request**: `wan.example.com:31000`
+2. **Router Forward**: → `192.168.x.x:5173`  
+3. **Python Proxy**: Windows receives and forwards to WSL
+4. **WSL Vite**: `172.25.xxx.xx:5173` processes request
+5. **Response Path**: Reverse through same chain
+
+### Implementation Results
+
+#### Technical Success Metrics
+- ✅ **WAN Access**: External users can access development server
+- ✅ **Real-Time Development**: Live code changes visible to external testers
+- ✅ **Standard Ports**: Uses Vite default port 5173 throughout
+- ✅ **Reliable Forwarding**: Python proxy handles external traffic correctly
+- ✅ **Easy Toggle**: Start/stop proxy as needed for testing
+
+#### CORS Configuration Enhancement
+**Updated Spring Security** (`SecurityConfig.java`):
+```java
+configuration.setAllowedOriginPatterns(Arrays.asList(
+    "http://localhost:*", 
+    "http://127.0.0.1:*",
+    "http://wan.example.com:*",    // HTTP domain access
+    "https://wan.example.com:*"    // Future HTTPS support
+));
+```
+
+#### Development Workflow
+**Terminal 1 - Backend**: `mvn spring-boot:run` (background process)
+**Terminal 2 - Frontend**: `npm run dev` (WSL)
+**Terminal 3 - Proxy**: `python python-proxy-WIN.py` (Windows)
+
+### Key Technical Discoveries
+
+#### WSL Networking Limitations
+- **Internal Communication**: Windows ↔ WSL works perfectly
+- **External Access**: Router → WSL fails due to network interface isolation
+- **Workaround Required**: Windows-native proxy necessary for WAN access
+
+#### Port Proxy Behavior
+- **Local Traffic**: Windows port proxy forwards localhost traffic successfully
+- **External Traffic**: Fails to forward router-originated traffic to WSL
+- **Architecture Flaw**: Not designed for external → WSL forwarding
+
+#### Python Proxy Advantages
+- **Native Windows**: Receives external traffic like other Windows applications
+- **WSL Communication**: Can connect to WSL services from Windows
+- **Simplicity**: 30-line solution vs complex networking configurations
+- **Reliability**: Standard TCP forwarding without OS-specific limitations
+
+### Development Process Insights
+
+#### Human-AI Collaboration Patterns
+**Effective User Guidance Strategies**:
+1. **Challenge Assumptions**: Question AI's approach when prior evidence exists
+2. **Suggest Alternatives**: Propose creative solutions when technical paths fail
+3. **Prevent Circular Logic**: Redirect when AI suggests already-tested approaches
+4. **Provide Context**: Share domain knowledge about standards and best practices
+
+#### Problem-Solving Methodology
+- **Systematic Isolation**: Test each network layer independently
+- **Comparative Analysis**: Compare working vs failing configurations
+- **Evidence-Based Decisions**: Use prior test results to guide next steps
+- **Practical Trade-offs**: Choose simple solutions over complex configurations
+
+#### Claude Code Usage Lessons
+**Most Effective Patterns**:
+- **Incremental Testing**: Small, verifiable steps with immediate feedback
+- **Human Oversight**: Critical intervention when AI approaches become circular
+- **Creative Solutions**: Human intuition identifying unconventional but effective paths
+- **Standards Alignment**: Balancing custom solutions with industry best practices
+
+This phase demonstrated that **effective human-AI collaboration requires active human guidance** to redirect technical approaches, prevent circular troubleshooting, and identify optimal solutions when conventional methods fail.
+
 ## Conclusion
 
 This project demonstrates systematic modernization and improvement of a Java Spring Boot microservice through multiple evolutionary phases. The key to success was thorough upfront planning, clear communication of requirements, systematic implementation following established patterns, and meaningful modernization focused on solving real problems.
