@@ -160,7 +160,7 @@ The `CsvData` wrapper provides:
 - **Data Tables**: Sortable, filterable table views
 - **Export Options**: CSV download and chart image export
 - **Responsive Design**: Works on desktop and mobile devices
-- **Backend Status Monitoring**: Real-time Java backend health indicator (add `?status` to URL)
+- **Backend Status Monitoring**: Real-time Java backend health indicator (add `?status` to URL for continuous monitoring; DOWN status always visible)
 
 ### Network Resilience
 - **WAN Support**: Python proxy for external access

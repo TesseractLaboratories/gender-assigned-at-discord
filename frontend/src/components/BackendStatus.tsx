@@ -16,9 +16,9 @@ interface StatusInfo {
 export function BackendStatus({ className = '' }: BackendStatusProps) {
   const [status, setStatus] = useState<StatusInfo>({ type: 'down', text: 'Checking...' });
   
-  // Check if status indicator should be visible via URL parameter
+  // Check if status indicator should be visible via URL parameter or if status is DOWN
   const urlParams = new URLSearchParams(window.location.search);
-  const showStatus = urlParams.has('status');
+  const showStatus = urlParams.has('status') || status.type === 'down';
 
   const checkHealth = async () => {
     try {
@@ -46,12 +46,14 @@ export function BackendStatus({ className = '' }: BackendStatusProps) {
   };
 
   useEffect(() => {
-    if (showStatus) {
-      checkHealth();
+    // Always check health initially, but only set up interval if status param present
+    checkHealth();
+    
+    if (urlParams.has('status')) {
       const interval = setInterval(checkHealth, 10000);
       return () => clearInterval(interval);
     }
-  }, [showStatus]);
+  }, []);
 
   const getStatusColor = (type: StatusType): string => {
     switch (type) {
@@ -62,7 +64,7 @@ export function BackendStatus({ className = '' }: BackendStatusProps) {
     }
   };
 
-  // Don't render anything if status parameter is not present
+  // Don't render anything if status parameter is not present AND status is not DOWN
   if (!showStatus) {
     return null;
   }
