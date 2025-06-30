@@ -4133,4 +4133,216 @@ proxy.on('error', (err, _req, res) => {
 - **Clarify Domain Context**: Correct technical misunderstandings with specific context
 - **Guide Architectural Decisions**: Share preferences for maintainable vs complex solutions
 - **Request UX Enhancements**: Consider different user contexts throughout development
+
+---
+
+## Phase 16: Client-Side File Filtering Implementation
+
+**Objective**: Implement client-side filtering for large Discord data files to improve user experience and handle files that exceed upload limits.
+
+### Problem Context and User Requirements
+
+#### **Initial Challenge Statement**
+**User Request**:
+> "This webapp works properly with files that have been pre-filtered down to the data we want (well under the 100MB limit). However, the raw files that come from Discord are regularly well over 100MB, sometimes as large as 1GB. They can be filtered with a very simple check for "predicted_" (e.g., grep "predicted_" rawData.json > predictions.json"). Currently, I expect users to pre-filter their files, since it is unreasonable to expect a 1GB upload to this service. Is there any lightweight or simple to implement way for the client-side upload to accept a very large file and filter it according to that specific criteria (keep only lines containing "predicted_") prior to actually submitting the upload?"
+
+**Key Requirements Identified**:
+- Handle files up to 1GB in size
+- Filter only lines containing "predicted_" 
+- Avoid loading entire file into browser memory
+- Maintain current upload size limits post-filtering
+- Provide fallback guidance for truly massive files
+
+### Technical Architecture Planning
+
+#### **Impactful Prompt 1: Solution Evaluation**
+**User Request**:
+> "Which of these is the best for complexity, impact to user, and reliability? Performance is also important, since it may be processing a very large file."
+
+**Claude Response**: Recommended File Stream API approach for optimal balance of:
+- **Complexity**: Low (straightforward API usage)
+- **User Impact**: Minimal (automatic detection + processing)  
+- **Reliability**: High (mature browser support with graceful fallback)
+- **Performance**: Excellent (native browser optimization, minimal memory)
+
+**Impact**: This evaluation framework guided technical decision-making and demonstrated systematic analysis of trade-offs.
+
+#### **Impactful Prompt 2: Architecture Refinement**
+**User Request**:
+> "The filtered result can generally be held in memory without any problem, since it is the same data that would be produced by the command line tool. The issue is that the rest of the raw file (the content discarded by the filter) is very very large. Therefore, content shouldn't be loaded into memory until *after* the filter is performed, at which point doing so is perfectly reasonable."
+
+**Impact**: This clarification corrected a fundamental assumption and led to the stream-based filtering approach that processes chunks sequentially rather than loading the full file.
+
+### Implementation Strategy
+
+#### **Core Technical Decisions**
+1. **File Stream API**: Chosen for browser-native streaming with minimal memory footprint
+2. **1% Threshold**: Files exceeding 1% of upload limit trigger filtering (reduced from initial 10% suggestion for broader coverage)
+3. **Early Exit Protection**: Stop processing if filtered output would exceed upload limits
+4. **100x Absolute Limit**: Prevent attempting to filter truly massive files (10GB for 100MB limit)
+
+#### **Impactful Prompt 3: Validation Order Correction**
+**User Request**:
+> "we actually want to try filtering before we check the file size validation - this is a bug in the feature. I should be able to attempt to upload a 1GB file, and the app should first try to filter it down. If necessary, we can include a second maximum which will prevent even filtering from being attempted. Let's set that at 100x the regular maximum."
+
+**Impact**: This identified a critical UX flaw where large files were rejected before filtering could reduce them to acceptable sizes. Led to reordering validation logic: **filter first, then validate size**.
+
+### Separation of Concerns Refactoring
+
+#### **Impactful Prompt 4: Architecture Improvement**
+**User Request**:
+> "can some of this be moved into another component, to keep separation of concerns? In addition, as we think about testing, I want to ensure that we aren't relying on truly massive files to test. If we can easily inject lower file size limits *just* in our testing environment, we can test the actual code with much smaller mock data sizes."
+
+**Impact**: Led to comprehensive architectural refactoring with two major improvements:
+
+1. **Service Extraction**: Created `FileProcessingService` to handle validation/filtering logic separately from UI state management
+2. **Test Infrastructure**: Implemented configurable size limits enabling tests with KB-sized files instead of GB-sized ones
+
+#### **Architecture Benefits Achieved**
+- **Hook Responsibility**: Focused purely on UI state (drag/drop, processing indicators, errors)
+- **Service Responsibility**: Handled validation, filtering, and size checking with configurable limits
+- **Test Efficiency**: 37 comprehensive tests using small mock files (bytes/KB) instead of massive data
+- **Maintainability**: Clear boundaries between concerns
+
+### Technical Implementation
+
+#### **Stream Processing Pipeline**
+```typescript
+// Process file in chunks without loading into memory
+const stream = file.stream();
+const reader = stream.getReader();
+const decoder = new TextDecoder();
+
+let buffer = '';
+const filteredLines: string[] = [];
+let currentFilteredSize = 0;
+
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  
+  buffer += decoder.decode(value, { stream: true });
+  const lines = buffer.split('\n');
+  buffer = lines.pop() || '';
+  
+  for (const line of lines) {
+    if (line.includes('predicted_')) {
+      filteredLines.push(line);
+      currentFilteredSize += line.length + 1;
+      
+      // Early exit if output too large
+      if (currentFilteredSize > maxFileSize) {
+        return { success: false, error: "Filtered file would exceed limit..." };
+      }
+    }
+  }
+}
+```
+
+#### **Validation Flow**
+1. **Type & Absolute Size Check**: Reject files over 100x limit (prevents processing 10GB files)
+2. **Threshold Detection**: Files >1% of limit trigger filtering  
+3. **Stream Processing**: Filter lines containing "predicted_" with early exit protection
+4. **Final Size Validation**: Ensure filtered result meets upload requirements
+5. **Success**: Upload processed file
+
+### User Experience Enhancements
+
+#### **Progressive UI States**
+- **Small Files**: Immediate upload (no processing delay)
+- **Large Files**: Processing indicator with clear messaging
+- **Error States**: Helpful guidance including exact grep commands
+- **Fallback**: Clear instructions for command-line pre-filtering
+
+#### **Error Message Design**
+**Absolute Limit Exceeded**:
+```
+File too large (15.0GB). Maximum allowed for processing is 10.0GB. 
+Please pre-filter with: grep 'predicted_' filename.json > filtered.json
+```
+
+**Early Exit Protection**:
+```
+Filtered file would exceed maximum size (100.0MB). 
+Please pre-filter with: grep 'predicted_' filename.json > filtered.json
+```
+
+### Testing Strategy
+
+#### **Comprehensive Test Coverage (37 Tests)**
+1. **fileFiltering.test.ts** (15 tests): Stream processing, early exit, error handling
+2. **fileProcessingService.test.ts** (14 tests): Service logic with configurable small limits  
+3. **FileUpload.test.tsx** (8 tests): UI integration with processing states
+
+#### **Test Infrastructure Innovation**
+- **Configurable Limits**: Tests use 1KB upload limits instead of 100MB
+- **Mock Files**: Tests with 100-800 byte files instead of GB-sized data
+- **Real Logic Testing**: Full filtering logic tested without massive data dependencies
+
+### Collaborative Process Insights
+
+#### **Effective Problem-Solving Patterns**
+1. **Constraint Clarification**: User clarified memory usage assumptions leading to better solutions
+2. **UX-First Thinking**: User identified validation order as UX problem, not technical limitation
+3. **Architecture Guidance**: User pushed for separation of concerns and testability improvements
+4. **Incremental Refinement**: Started with 10% threshold, refined to 1% based on real-world usage patterns
+
+#### **Technical Decision Guidance**
+- **Performance vs. Coverage Trade-off**: User chose broader filtering coverage (1% threshold) over minimal overhead
+- **Safety vs. Functionality**: User insisted on early exit protection to prevent wasted processing
+- **Testing Practicality**: User prioritized realistic testing over exact production simulation
+
+### Impactful Threshold Adjustment
+
+#### **Impactful Prompt 5: Final Optimization**
+**User Request**:
+> "Let's make one more change. I want to shrink the threshold a little more - let's apply filtering when the file is as small as 1/100 the size of our upload limit (instead of 1/10)."
+
+**Impact**: This final refinement demonstrated continuous optimization mindset:
+- **From 10% to 1%**: Broader coverage of potentially raw files
+- **100MB limit**: Now filters files >1MB (catches even moderately-sized raw files)
+- **Better User Experience**: More proactive filtering reduces upload failures
+
+### Key Development Outcomes
+
+#### **Production-Ready File Processing**
+- **Memory Efficient**: Handles 1GB files using only KB of memory
+- **User-Friendly**: Automatic detection and processing with clear feedback
+- **Robust**: Multiple layers of protection against edge cases
+- **Testable**: Comprehensive test suite using practical mock data
+
+#### **Technical Excellence**
+- **Browser Compatibility**: Graceful fallback for older browsers
+- **Error Handling**: Clear, actionable error messages with exact commands
+- **Performance**: Native browser optimization with early exit protection
+- **Maintainability**: Clean service boundaries with configurable behavior
+
+### Collaborative Success Factors
+
+#### **User as Technical Architect**
+- Identified memory usage constraints and guided streaming approach
+- Recognized validation order as UX issue requiring architectural changes  
+- Pushed for separation of concerns improving code maintainability
+- Refined thresholds based on real-world usage patterns
+
+#### **Iterative Technical Refinement**
+- **Phase 1**: Basic streaming implementation with 10% threshold
+- **Phase 2**: Validation reordering and absolute size limits  
+- **Phase 3**: Architecture refactoring with service extraction
+- **Phase 4**: Test infrastructure with configurable limits
+- **Phase 5**: Final threshold optimization to 1%
+
+#### **Quality-Focused Development**
+- User insisted on comprehensive testing strategy
+- Emphasized practical test data over exact simulation
+- Prioritized clear error messages with actionable guidance
+- Balanced feature completeness with code maintainability
+
+**Phase Conclusion**: This phase demonstrates advanced human-AI collaboration in tackling complex technical challenges. The user's domain expertise, architectural guidance, and continuous refinement requests led to a production-ready solution that handles large files efficiently while maintaining excellent code quality. The collaborative process showcased how iterative problem-solving, clear constraint communication, and quality-focused development can result in robust, user-centered technical solutions.
+
+**Key Client-Side Filtering Achievements**:
+- **User Experience**: 1GB files can now be uploaded and filtered automatically
+- **Performance**: Memory-efficient streaming prevents browser crashes
+- **Architecture**: Clean separation of concerns with comprehensive testing
+- **Reliability**: Multiple protection layers with clear error guidance
 - **Leverage Existing Infrastructure**: Prefer reusing established patterns over new complexity

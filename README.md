@@ -150,12 +150,19 @@ The `CsvData` wrapper provides:
 
 ### Data Processing
 - **Memory Efficient**: Line-by-line JSON processing for large files
+- **Client-Side Filtering**: Automatically processes large raw Discord files (up to 1GB) by filtering only lines containing "predicted_" before upload
+- **Smart File Handling**: Files >1% of upload limit are automatically filtered using browser streaming API
+- **Early Exit Protection**: Stops processing if filtered output would exceed upload limits
 - **Flexible Input**: Handles variable prediction fields dynamically
 - **Data Validation**: Robust error handling and validation
 - **Multiple Formats**: Both CSV download and JSON API responses
 
 ### User Interface
-- **Drag & Drop**: Easy file upload with visual feedback
+- **Intelligent File Upload**: 
+  - Drag & drop with visual feedback
+  - Automatic filtering of large raw Discord files (handles files up to 1GB)
+  - Processing indicators for large file operations
+  - Helpful error messages with command-line alternatives
 - **Interactive Charts**: Stacked bar charts and advanced visualizations
 - **Data Tables**: Sortable, filterable table views
 - **Export Options**: CSV download and chart image export

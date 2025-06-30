@@ -26,6 +26,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     selectedFile,
     dragActive,
     error,
+    isProcessing,
     handleClick,
     handleDragEnter,
     handleDragLeave,
@@ -74,7 +75,16 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         }}
       >
         <div>
-          {selectedFile ? (
+          {isProcessing ? (
+            <div>
+              <p style={{ color: THEME.COLORS.WHITE, fontWeight: 'bold' }}>
+                ⏳ Processing large file...
+              </p>
+              <p style={{ color: THEME.COLORS.MEDIUM_GRAY, fontSize: '14px' }}>
+                Filtering data for upload
+              </p>
+            </div>
+          ) : selectedFile ? (
             <div>
               <p style={{ color: THEME.COLORS.SUCCESS, fontWeight: 'bold' }}>
                 ✓ {selectedFile.name}

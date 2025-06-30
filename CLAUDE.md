@@ -159,7 +159,13 @@ Data automatically sorted chronologically by `day_pt`
   - Uses Recharts library for stacked bar charts
   - Advanced mode shows additional columns (user_id, model_version) and enhanced charts
 
-- **FileUpload**: Drag-and-drop file upload with progress tracking
+- **FileUpload**: Intelligent drag-and-drop file upload with client-side filtering
+  - **Large File Support**: Handles raw Discord files up to 1GB using File Stream API
+  - **Automatic Filtering**: Files >1% of upload limit are automatically filtered for "predicted_" lines
+  - **Memory Efficient**: Streams files without loading entire content into memory
+  - **Early Exit Protection**: Stops processing if filtered output would exceed upload limits
+  - **Progress Tracking**: Clear indicators during file processing operations
+  - **Error Guidance**: Helpful messages with exact grep commands for manual filtering
 - **Button**: Reusable button component with variants and sizes
 - **Alert**: Dismissible notification component with multiple types
 
@@ -171,6 +177,19 @@ Data automatically sorted chronologically by `day_pt`
 - Structured data caching prevents redundant API calls during navigation
 - Loading states and error handling throughout the application
 
+### Client-Side File Filtering
+
+- **FileProcessingService**: Configurable service handling validation, filtering, and size checking
+  - **Separation of Concerns**: UI logic (hooks) separate from processing logic (service)
+  - **Configurable Limits**: Injectable size limits for testing with small mock files
+  - **Validation Pipeline**: Type check → Absolute size limit → Filtering → Final size validation
+- **Stream-Based Processing**: Uses File Stream API for memory-efficient large file handling
+  - **1% Threshold**: Files exceeding 1% of upload limit trigger automatic filtering
+  - **Early Exit**: Stops processing if filtered output would exceed upload limits
+  - **100x Absolute Limit**: Prevents attempting to filter truly massive files (10GB for 100MB limit)
+- **Error Handling**: Clear, actionable error messages with exact grep commands for manual filtering
+- **Browser Compatibility**: Graceful fallback for browsers without File Stream API support
+
 ### Data Visualization Features
 
 - **Simple Mode (default)**: Clean table view with essential columns + basic stacked bar chart
@@ -180,10 +199,16 @@ Data automatically sorted chronologically by `day_pt`
 
 ### Testing Strategy
 
-- Comprehensive unit tests for all components using Vitest + React Testing Library
-- Integration tests covering full user workflows and caching behavior
-- Chart-specific tests for data processing and visualization logic
-- 62+ tests ensuring reliability across all features
+- **Comprehensive Frontend Coverage**: 112+ tests using Vitest + React Testing Library
+  - Component unit tests for all UI elements
+  - Integration tests covering full user workflows and caching behavior
+  - Chart-specific tests for data processing and visualization logic
+- **Client-Side Filtering Tests**: 37 tests covering stream processing and file handling
+  - **fileFiltering.test.ts**: 15 tests for stream processing, early exit, error handling
+  - **fileProcessingService.test.ts**: 14 tests with configurable small limits (1KB vs 100MB)
+  - **FileUpload.test.tsx**: 8 tests for UI integration with processing states
+- **Test Infrastructure Innovation**: Uses KB-sized mock files instead of GB test data
+- **Real Logic Testing**: Full filtering logic tested without massive data dependencies
 
 ## Network Architecture & WAN Access
 

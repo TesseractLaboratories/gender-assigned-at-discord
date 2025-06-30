@@ -1,61 +1,67 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { VALIDATION, MESSAGES } from '../constants/theme';
-
-// Validation result interface
-interface ValidationResult {
-  isValid: boolean;
-  error?: string;
-}
+import React, { useState, useRef, useCallback, useMemo } from 'react';
+import { VALIDATION } from '../constants/theme';
+import { FileProcessingService, type FileProcessingConfig } from '../services/fileProcessingService';
 
 // Custom hook for native HTML5 file upload with drag/drop
 export const useNativeFileUpload = (
   onFileSelect: (file: File) => void,
   accept: string = VALIDATION.ACCEPTED_FILE_TYPE,
-  maxSize: number = VALIDATION.MAX_FILE_SIZE
+  maxSize: number = VALIDATION.MAX_FILE_SIZE,
+  processingConfig?: Partial<FileProcessingConfig>
 ) => {
   // State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   
   // Ref for file input
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // File validation function
-  const validateFile = (file: File): ValidationResult => {
-    // Check file size
-    if (file.size > maxSize) {
-      return {
-        isValid: false,
-        error: MESSAGES.FILE_SIZE_ERROR(file.size, maxSize)
-      };
-    }
+  // Create file processing service with configuration
+  const fileProcessingService = useMemo(() => {
+    return new FileProcessingService({
+      maxSize,
+      accept,
+      ...processingConfig
+    });
+  }, [maxSize, accept, processingConfig]);
 
-    // Check file type
-    if (accept && !file.name.toLowerCase().endsWith(accept.replace('.', ''))) {
-      return {
-        isValid: false,
-        error: MESSAGES.FILE_TYPE_ERROR(accept)
-      };
-    }
-
-    return { isValid: true };
-  };
-
-  // Process selected file
-  const processFile = useCallback((file: File) => {
-    const validation = validateFile(file);
-    
-    if (!validation.isValid) {
-      setError(validation.error || 'File validation failed');
-      setSelectedFile(null);
-      return;
-    }
-
+  // Process selected file using the service
+  const processFile = useCallback(async (file: File) => {
     setError(null);
     setSelectedFile(file);
-    onFileSelect(file);
-  }, [onFileSelect, maxSize, accept]);
+    
+    // Show processing indicator if file will be filtered
+    const willFilter = fileProcessingService.wouldFilterFile(file);
+    if (willFilter) {
+      setIsProcessing(true);
+    }
+    
+    try {
+      const result = await fileProcessingService.processFile(file);
+      
+      if (willFilter) {
+        setIsProcessing(false);
+      }
+      
+      if (!result.success) {
+        setError(result.error || 'File processing failed');
+        setSelectedFile(null);
+        return;
+      }
+      
+      // All validations passed
+      onFileSelect(result.file!);
+      
+    } catch (error) {
+      if (willFilter) {
+        setIsProcessing(false);
+      }
+      setError(error instanceof Error ? error.message : 'File processing failed');
+      setSelectedFile(null);
+    }
+  }, [onFileSelect, fileProcessingService]);
 
   // File input change handler
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -123,6 +129,7 @@ export const useNativeFileUpload = (
     selectedFile,
     dragActive,
     error,
+    isProcessing,
     
     // Event handlers
     handleClick,
