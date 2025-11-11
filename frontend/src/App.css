@@ -1,0 +1,716 @@
+/* CSS Custom Properties from centralized design system */
+:root {
+  /* Colors */
+  --color-brand-navy: #000050;
+  --color-primary-dark: #2c3e50;
+  --color-primary-medium: #34495e;
+  --color-primary-light: #7f8c8d;
+  --color-success: #28a745;
+  --color-error: #dc3545;
+  --color-white: #ffffff;
+  --color-light-gray: #f8f9fa;
+  --color-medium-gray: #bdc3c7;
+  --color-dark-gray: #666666;
+  
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-xxl: 24px;
+  --spacing-xxxl: 32px;
+  --spacing-xxxxl: 40px;
+  --spacing-xxxxxl: 48px;
+  
+  /* Typography */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+  --font-size-xxl: 32px;
+  
+  /* Border Radius */
+  --border-radius-sm: 4px;
+  --border-radius-md: 6px;
+  --border-radius-lg: 8px;
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* Override Vite's default body flex layout */
+body {
+  display: block !important;
+  margin: 0;
+  padding: 0;
+}
+
+/* Floating help button */
+.button.help-button-floating {
+  position: fixed !important;
+  top: 20px !important;
+  right: 20px !important;
+  z-index: 1000 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+  margin: 0 !important;
+}
+
+/* Mobile responsive positioning for help button */
+@media (max-width: 768px) {
+  .button.help-button-floating {
+    position: relative !important;
+    top: auto !important;
+    right: 10px !important;
+    left: auto !important;
+    margin: 5px 0px 0px auto !important;
+    display: block !important;
+    width: fit-content !important;
+  }
+  
+  /* Reduce space at the top for the help button */
+  .App {
+    padding-top: 0px !important;
+  }
+}
+
+/* Base application styles */
+.App {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+/* Help page styles - Dark theme */
+.help {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  line-height: 1.6;
+  background-color: #1a1a1a;
+  color: #e0e0e0;
+  min-height: 100vh;
+}
+
+.help__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  border-bottom: 2px solid var(--color-brand-navy);
+  padding-bottom: 20px;
+}
+
+.help__header-left {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.help__logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+}
+
+.help__header h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 2.2rem;
+}
+
+.help__content {
+  max-width: 100%;
+}
+
+.help__section {
+  margin-bottom: 30px;
+}
+
+.help__section h2 {
+  color: #ffffff;
+  font-size: 1.4rem;
+  margin-bottom: 12px;
+  border-left: 4px solid var(--color-brand-navy);
+  padding-left: 15px;
+}
+
+.help__section p {
+  color: #e0e0e0;
+  margin-bottom: 15px;
+  text-align: left;
+  font-size: 1rem;
+}
+
+.help__section code {
+  background-color: #2d2d2d;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 0.9em;
+  color: #ffffff;
+  border: 1px solid #444444;
+}
+
+.help__section a {
+  color: #4da6ff;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.help__section a:hover {
+  text-decoration: underline;
+  color: #66b3ff;
+}
+
+.help__section em {
+  font-style: italic;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.help__credit {
+  border-top: 1px solid #444444;
+  padding-top: 20px;
+  font-style: italic;
+  text-align: center;
+}
+
+.help__credit p {
+  color: #b0b0b0;
+  margin: 0;
+}
+
+/* Header styles */
+header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+header h1 {
+  color: var(--color-primary-medium);
+  margin-bottom: 8px;
+  font-size: 2.5rem;
+}
+
+header p {
+  color: var(--color-primary-light);
+  font-size: 1.1rem;
+}
+
+/* File upload component styles */
+.file-upload {
+  margin: 20px 0;
+}
+
+.upload-area {
+  border: 2px dashed #bdc3c7;
+  border-radius: 8px;
+  padding: 40px;
+  text-align: center;
+  cursor: pointer;
+  background-color: #fafafa;
+  transition: all 0.3s ease;
+}
+
+.upload-area:hover {
+  border-color: #3498db;
+  background-color: #f8f9fa;
+}
+
+.upload-area.drag-active {
+  border-color: #2980b9;
+  background-color: #e3f2fd;
+}
+
+.upload-area.disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Reusable Button Component Styles */
+.button {
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  margin: 5px;
+}
+
+/* Button variants */
+.button--primary {
+  background-color: #3498db;
+  color: white;
+}
+
+.button--primary:hover:not(.button--disabled) {
+  background-color: #2980b9;
+}
+
+.button--secondary {
+  background-color: #95a5a6;
+  color: white;
+}
+
+.button--secondary:hover:not(.button--disabled) {
+  background-color: #7f8c8d;
+}
+
+.button--success {
+  background-color: #27ae60;
+  color: white;
+}
+
+.button--success:hover:not(.button--disabled) {
+  background-color: #229954;
+}
+
+.button--danger {
+  background-color: #e74c3c;
+  color: white;
+}
+
+.button--danger:hover:not(.button--disabled) {
+  background-color: #c0392b;
+}
+
+/* Button sizes */
+.button--small {
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+.button--medium {
+  padding: 12px 24px;
+  font-size: 16px;
+}
+
+.button--large {
+  padding: 16px 32px;
+  font-size: 18px;
+}
+
+/* Button states */
+.button--disabled {
+  background-color: #bdc3c7 !important;
+  color: #7f8c8d !important;
+  cursor: not-allowed !important;
+}
+
+
+/* Reusable Alert Component Styles */
+.alert {
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  border: 1px solid;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
+}
+
+.alert__content {
+  flex: 1;
+}
+
+.alert__close {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0;
+  margin: 0 0 0 12px;
+  color: inherit;
+  opacity: 0.7;
+  line-height: 1;
+}
+
+.alert__close:hover {
+  opacity: 1;
+}
+
+/* Alert variants */
+.alert--error {
+  background-color: #f8d7da;
+  color: #721c24;
+  border-color: #f5c6cb;
+}
+
+.alert--success {
+  background-color: #d4edda;
+  color: #155724;
+  border-color: #c3e6cb;
+}
+
+.alert--info {
+  background-color: #d1ecf1;
+  color: #0c5460;
+  border-color: #bee5eb;
+}
+
+.alert--warning {
+  background-color: #fff3cd;
+  color: #856404;
+  border-color: #ffeaa7;
+}
+
+
+/* Loading overlay */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+  z-index: 1000;
+}
+
+/* Group selection styles */
+.group-selection {
+  text-align: center;
+}
+
+.group-buttons {
+  margin: 20px 0;
+}
+
+.group-button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 15px;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.2s ease;
+}
+
+.group-button:hover:not(:disabled) {
+  background-color: #2980b9;
+}
+
+/* Processing animation */
+.processing {
+  text-align: center;
+  padding: 40px;
+}
+
+.processing h2 {
+  color: #3498db;
+}
+
+/* Complete state styles */
+.complete {
+  text-align: center;
+  padding: 20px;
+}
+
+.complete h2 {
+  color: #27ae60;
+}
+
+.download-button {
+  background-color: #27ae60;
+  margin-right: 10px;
+}
+
+.download-button:hover:not(:disabled) {
+  background-color: #229954;
+}
+
+/* Data Pane Component Styles */
+.data-pane {
+  margin-top: 20px;
+  border: 1px solid var(--color-primary-light);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: #e8eaed;
+  /* Allow data pane to expand beyond the main App container while staying centered */
+  width: calc(100vw - 40px);
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  /* Use transform to center relative to viewport */
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.data-pane__header-section {
+  padding: 15px;
+  background-color: #e8eaed;
+  border-bottom: 1px solid var(--color-primary-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.data-pane__header-left {
+  display: flex;
+  align-items: center;
+}
+
+.data-pane__header-right {
+  display: flex;
+  align-items: center;
+}
+
+.data-pane__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.data-pane__filename {
+  font-size: 14px;
+  color: var(--color-dark-gray);
+  font-weight: normal;
+}
+
+.data-pane__controls {
+  display: flex;
+  gap: 8px;
+}
+
+.data-pane__advanced-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-primary-dark);
+  cursor: pointer;
+  user-select: none;
+}
+
+.data-pane__advanced-checkbox {
+  margin: 0;
+  cursor: pointer;
+}
+
+.data-pane__info-icon {
+  font-size: 12px;
+  cursor: help;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+  margin-left: 4px;
+  white-space: pre-line;
+}
+
+.data-pane__info-icon:hover {
+  opacity: 1;
+}
+
+.data-pane__content {
+  padding: 20px;
+  background-color: transparent;
+}
+
+/* Table View Styles */
+.data-pane__table-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.data-pane__table-info {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: var(--color-dark-gray);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-medium-gray);
+}
+
+.data-pane__table-scroll {
+  max-height: 400px;
+  overflow: auto;
+  border: 1px solid var(--color-medium-gray);
+  border-radius: 6px;
+}
+
+.data-pane__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  table-layout: auto; /* Allow columns to size based on content */
+}
+
+.data-pane__table-header {
+  background-color: var(--color-primary-light);
+  color: var(--color-white);
+  padding: 12px 8px;
+  text-align: center;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  border-bottom: 2px solid var(--color-primary-medium);
+  white-space: nowrap;
+}
+
+.data-pane__row {
+  border-bottom: 1px solid var(--color-light-gray);
+}
+
+.data-pane__row:nth-child(even) {
+  background-color: #f1f3f4;
+}
+
+.data-pane__row:nth-child(odd) {
+  background-color: #ffffff;
+}
+
+.data-pane__row:hover {
+  background-color: #dadce0 !important;
+}
+
+.data-pane__cell {
+  padding: 10px 8px;
+  border-right: 1px solid var(--color-light-gray);
+  color: var(--color-primary-dark);
+  background-color: transparent;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Specific alignment for certain column types */
+.data-pane__cell--left-align {
+  text-align: left;
+}
+
+.data-pane__cell--right-align {
+  text-align: right;
+}
+
+.data-pane__cell:last-child {
+  border-right: none;
+}
+
+.data-pane__empty {
+  text-align: center;
+  color: var(--color-dark-gray);
+  padding: 40px;
+  font-style: italic;
+}
+
+/* Chart View Styles */
+.data-pane__chart-container {
+  min-height: 300px;
+  padding: 20px;
+}
+
+.data-pane__chart-info {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: var(--color-dark-gray);
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-medium-gray);
+}
+
+.data-pane__chart-placeholder {
+  text-align: center;
+  color: var(--color-dark-gray);
+  font-size: 16px;
+  line-height: 1.6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+}
+
+.data-pane__chart-placeholder small {
+  font-size: 14px;
+  color: var(--color-primary-light);
+}
+
+/* Improve legend text readability with crisp outline and drop shadow - multiple selectors for better coverage */
+.recharts-legend-wrapper text,
+.recharts-legend-item-text,
+.recharts-legend-wrapper .recharts-legend-item-text,
+.recharts-legend-wrapper .recharts-legend-item text {
+  text-shadow: 
+    0 0 2px rgba(0, 0, 0, 0.9),
+    1px 1px 0px rgba(0, 0, 0, 0.8) !important;
+  font-weight: 500 !important;
+}
+
+/* Improve tooltip text readability with crisp outline and drop shadow */
+.recharts-tooltip-wrapper text,
+.recharts-tooltip-label,
+.recharts-tooltip-item {
+  text-shadow: 
+    0 0 2px rgba(0, 0, 0, 0.9),
+    1px 1px 0px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .App {
+    padding: 10px;
+  }
+  
+  header h1 {
+    font-size: 2rem;
+  }
+  
+  .upload-area {
+    padding: 20px;
+  }
+  
+  button {
+    width: 100%;
+    margin: 5px 0;
+  }
+  
+  .download-button {
+    margin-right: 0;
+    margin-bottom: 10px;
+  }
+
+  .data-pane {
+    width: calc(100vw - 20px);
+    /* Keep same centering approach on mobile */
+  }
+
+  .data-pane__header-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .data-pane__controls {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .data-pane__table-scroll {
+    max-height: 250px;
+  }
+
+  .data-pane__cell {
+    max-width: 100px;
+  }
+}
