@@ -1,3 +1,15 @@
+## ⚠️Agentic AI disclaimer
+`Text in this section was added by a human as a project post-script.`
+
+This project was created as a hackathon exploration of Agentic AI's usability and limitations.
+The special restriction in place for this repository's development was that *all* changes must be made through an agentic AI development tool, in order to highlight the limitations of AI tool use in code development.
+
+Documentation of the iterative development process, including takeaways and strategic examples of patterns and guidance for effective human-centric AI use, can be found in [process.md](process.md).
+
+The tool used for this project's development was Anthropic's Claude Code, primarily using the `3.7 Sonnet` model.
+
+----
+
 # Discord Analytics Dashboard
 
 A full-stack application for processing and visualizing Discord user prediction data, consisting of a Java Spring Boot backend and React TypeScript frontend.
